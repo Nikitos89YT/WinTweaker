@@ -1,189 +1,90 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using WinTweaker.Pages;
 using WinTweaker.Services;
 
-namespace WinTweaker
+namespace WinTweaker;
+
+public partial class MainWindow : Window
 {
-    public partial class MainWindow : Window
+    private readonly Dictionary<string,Page> cache=new();
+    private readonly DispatcherTimer saveTimer=new(){Interval=TimeSpan.FromMilliseconds(450)};
+    public static string Product => "WinTweaker "+typeof(App).Assembly.GetName().Version!.ToString(3);
+    private readonly DispatcherTimer notifyTimer=new(){Interval=TimeSpan.FromSeconds(5)};
+    internal void Notify(string message)
     {
-        private Button? _activeButton;
-
-        private Brush ActiveBrush =
-            new SolidColorBrush(Color.FromRgb(38, 48, 75));
-
-        public MainWindow()
-        {
-            InitializeComponent();
-
-            ShowHome();
-            ApplyAppSettings();
+        notifyTimer.Stop();
+        Notification.Text=message;
+        Toast.Visibility=Visibility.Visible;
+        if(ThemeService.Motion)Toast.BeginAnimation(OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(190)));
+        notifyTimer.Start();
+    }
+    public MainWindow()
+    {
+        InitializeComponent();
+        notifyTimer.Tick+=(_,_)=>{notifyTimer.Stop();Toast.Visibility=Visibility.Collapsed;};
+        saveTimer.Tick+=(_,_)=>Flush();
+        ApplyAppSettings();
+        SizeChanged+=(_,_)=>LayoutRail(false);
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged+=PreferenceChanged;
+        Closed+=(_,_)=>{
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged-=PreferenceChanged;
+            Flush();
+        };
+        MainFrame.Navigated+=(_,e)=>{
+            if(e.Content is not (DriverManagerPage or WindowsAppsPage))
+                while(MainFrame.CanGoBack) MainFrame.RemoveBackEntry();
+            if(ThemeService.Motion) MainFrame.BeginAnimation(OpacityProperty,new DoubleAnimation(.65,1,TimeSpan.FromMilliseconds(175)){FillBehavior=FillBehavior.Stop});
+        };
+        Navigate("Home");
+    }
+    private void PreferenceChanged(object sender,Microsoft.Win32.UserPreferenceChangedEventArgs e) =>
+        Dispatcher.InvokeAsync(()=>ThemeService.Apply());
+    public void ApplyAppSettings(){ ThemeService.Apply(); LayoutRail(false); LiveMonitorWindow.Refresh(); }
+    public void ScheduleSave(){saveTimer.Stop();saveTimer.Start();}
+    private void Flush(){
+        if(!saveTimer.IsEnabled)return;
+        saveTimer.Stop();
+        if(!SettingsService.Save())MessageBox.Show("Не удалось сохранить настройки.","WinTweaker");
+    }
+    private void LayoutRail(bool animate)
+    {
+        bool small=SettingsService.Current.NavigationCollapsed || (ActualWidth>0 && ActualWidth<1010);
+        double w=small?64:232;
+        double from=Rail.ActualWidth;
+        Rail.BeginAnimation(WidthProperty,null);
+        Rail.Width=w;
+        if(animate && ThemeService.Motion)Rail.BeginAnimation(WidthProperty,new DoubleAnimation(from,w,TimeSpan.FromMilliseconds(200)){EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
+        foreach(var link in Links.Children.OfType<Button>().Append(MenuToggle))
+            if(link.Content is StackPanel panel) panel.Children[1].Visibility=small?Visibility.Collapsed:Visibility.Visible;
+        VersionLabel.Visibility=small?Visibility.Collapsed:Visibility.Visible;
+        foreach(var t in Links.Children.OfType<TextBlock>())t.Visibility=small?Visibility.Collapsed:Visibility.Visible;
+    }
+    private void Collapse_Click(object sender,RoutedEventArgs e){
+        if(ActualWidth<1010)return;
+        var s=SettingsService.Current;
+        s.NavigationCollapsed=!s.NavigationCollapsed;LayoutRail(true);ScheduleSave();
+    }
+    private void Route(object sender,RoutedEventArgs e)=>Navigate((string)((Button)sender).Tag);
+    private void RestoreCenterButton_Click(object sender,RoutedEventArgs e)=>Navigate("Restore");
+    public void ShowAppearance()=>Navigate("Appearance");
+    public void Navigate(string key)
+    {
+        foreach(var b in Links.Children.OfType<Button>()){
+            bool active=(string)b.Tag==key;
+            b.SetResourceReference(BackgroundProperty,active?"ThemeSelected":"Sidebar");
+            b.SetResourceReference(BorderBrushProperty,active?"AccentText":"Sidebar");
         }
-
-        // =========================================================
-        // APPLY SETTINGS
-        // =========================================================
-
-        public void ApplyAppSettings()
-        {
-            var dictionaries = Application.Current.Resources.MergedDictionaries;
-            var palette = new Uri(SettingsService.Current.DarkTheme ? "/WinTweaker;component/Themes/Dark.xaml" : "/WinTweaker;component/Themes/Light.xaml", UriKind.Relative);
-            if (dictionaries[0].Source != palette)
-                dictionaries[0] = new ResourceDictionary { Source = palette };
-            ApplyAccentColor(SettingsService.Current.AccentColor);
-        }
-
-        internal void ApplyAccentColor(string accentColor)
-        {
-            var accent = (SolidColorBrush)CreateAccentBrush(accentColor);
-            ActiveBrush = SettingsService.Current.DarkTheme ? accent : new SolidColorBrush(
-                Color.FromRgb((byte)(160 + accent.Color.R), (byte)(160 + accent.Color.G), (byte)(160 + accent.Color.B)));
-            if (_activeButton != null)
-                _activeButton.Background = ActiveBrush;
-        }
-
-        // =========================================================
-        // ACCENT COLOR
-        // =========================================================
-
-        private static Brush CreateAccentBrush(
-            string accentColor)
-        {
-            Color color;
-
-            switch (accentColor)
-            {
-                case "Purple":
-                    color = Color.FromRgb(68, 48, 95);
-                    break;
-
-                case "Green":
-                    color = Color.FromRgb(39, 76, 55);
-                    break;
-
-                case "Orange":
-                    color = Color.FromRgb(91, 58, 30);
-                    break;
-
-                case "Red":
-                    color = Color.FromRgb(91, 42, 48);
-                    break;
-
-                case "Blue":
-                default:
-                    color = Color.FromRgb(38, 48, 75);
-                    break;
-            }
-
-            return new SolidColorBrush(color);
-        }
-
-        // =========================================================
-        // NAVIGATION
-        // =========================================================
-
-        private void ResetButtons()
-        {
-            HomeButton.Background = Brushes.Transparent;
-            TweaksButton.Background = Brushes.Transparent;
-            RestoreCenterButton.Background = Brushes.Transparent;
-            UnlockerButton.Background = Brushes.Transparent;
-            StartupButton.Background = Brushes.Transparent;
-            ToolsButton.Background = Brushes.Transparent;
-            SettingsButton.Background = Brushes.Transparent;
-        }
-
-        private void SetActiveButton(Button button)
-        {
-            ResetButtons();
-
-            _activeButton = button;
-            button.Background = ActiveBrush;
-        }
-
-        private void ShowHome()
-        {
-            SetActiveButton(HomeButton);
-            MainFrame.Navigate(new HomePage());
-        }
-
-        private void HomeButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ShowHome();
-        }
-
-        private void ShowTweaks()
-        {
-            SetActiveButton(TweaksButton);
-            MainFrame.Navigate(new TweaksPage());
-        }
-
-        private void TweaksButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ShowTweaks();
-        }
-
-        private void RestoreCenterButton_Click(object sender, RoutedEventArgs e)
-        {
-            SetActiveButton(RestoreCenterButton);
-            MainFrame.Navigate(new RestoreCenterPage());
-        }
-
-        private void ShowUnlocker()
-        {
-            SetActiveButton(UnlockerButton);
-            MainFrame.Navigate(new UnlockerPage());
-        }
-
-        private void UnlockerButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ShowUnlocker();
-        }
-
-        private void ShowStartup()
-        {
-            SetActiveButton(StartupButton);
-            MainFrame.Navigate(new StartupPage());
-        }
-
-        private void StartupButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ShowStartup();
-        }
-
-        private void ShowTools()
-        {
-            SetActiveButton(ToolsButton);
-            MainFrame.Navigate(new ToolsPage());
-        }
-
-        private void ToolsButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ShowTools();
-        }
-
-        private void ShowSettings()
-        {
-            SetActiveButton(SettingsButton);
-            MainFrame.Navigate(new SettingsPage());
-        }
-
-        private void SettingsButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ShowSettings();
-        }
+        var id=key=="Network"?"Tweaks":key;
+        if(!cache.TryGetValue(id,out var page) || id is "Settings" or "Appearance")
+            cache[id]=page=id switch{
+                "Home"=>new HomePage(),"Tweaks"=>new TweaksPage(),"Unlocker"=>new UnlockerPage(),
+                "Startup"=>new StartupPage(),"Tools"=>new ToolsPage(),"Restore"=>new RestoreCenterPage(),
+                "Appearance"=>new AppearancePage(),"Monitor"=>new MonitorPage(),_=>new SettingsPage()
+            };
+        if(page is TweaksPage tweaks){if(key=="Network")tweaks.ShowNetwork();else tweaks.ShowTweaks();}
+        if(MainFrame.Content!=page)MainFrame.Navigate(page);
     }
 }

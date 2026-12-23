@@ -6,7 +6,7 @@ namespace WinTweaker.Pages
 {
     public partial class SettingsPage : Page
     {
-        private bool _isLoadingSettings;
+
 
         public SettingsPage()
         {
@@ -30,160 +30,33 @@ namespace WinTweaker.Pages
 
         private void LoadSettingsToInterface()
         {
-            _isLoadingSettings = true;
-
-            AppSettings settings =
-                SettingsService.Current;
-
-
-            // =====================================================
-            // INTERFACE
-            // =====================================================
-
-            DarkThemeCheckBox.IsChecked =
-                settings.DarkTheme;
-
-            AccentColorComboBox.SelectedValue =
-                settings.AccentColor;
-
-
-            // =====================================================
-            // BEHAVIOR
-            // =====================================================
-
-            ConfirmDangerousActionsCheckBox.IsChecked =
-                settings.ConfirmDangerousActions;
-
-            RunAsAdministratorCheckBox.IsChecked =
-                settings.RunAsAdministrator;
-
-            ShowNotificationsCheckBox.IsChecked =
-                settings.ShowNotifications;
-
-
-            // =====================================================
-            // STARTUP
-            // =====================================================
-
-            SaveStartupColumnsCheckBox.IsChecked =
-                settings.SaveStartupColumns;
-
-            SaveStartupColumnOrderCheckBox.IsChecked =
-                settings.SaveStartupColumnOrder;
-
-            ShowSystemStartupItemsCheckBox.IsChecked =
-                settings.ShowSystemStartupItems;
-
-
-            // =====================================================
-            // SECURITY
-            // =====================================================
-
-            CreateRestorePointCheckBox.IsChecked =
-                settings.CreateRestorePointBeforeChanges;
-
-            BackupBeforeChangesCheckBox.IsChecked =
-                settings.BackupBeforeChanges;
-
-
-            _isLoadingSettings = false;
+            var settings = SettingsService.Current;
+            ConfirmDangerousActionsCheckBox.IsChecked = settings.ConfirmDangerousActions;
+            RunAsAdministratorCheckBox.IsChecked = settings.RunAsAdministrator;
+            ShowNotificationsCheckBox.IsChecked = settings.ShowNotifications;
+            SaveStartupColumnsCheckBox.IsChecked = settings.SaveStartupColumns;
+            SaveStartupColumnOrderCheckBox.IsChecked = settings.SaveStartupColumnOrder;
+            ShowSystemStartupItemsCheckBox.IsChecked = settings.ShowSystemStartupItems;
+            CreateRestorePointCheckBox.IsChecked = settings.CreateRestorePointBeforeChanges;
+            BackupBeforeChangesCheckBox.IsChecked = settings.BackupBeforeChanges;
         }
 
+        private void SaveSettingsButton_Click(object sender, RoutedEventArgs e) => Setting_Click(sender,e);
 
-        // =========================================================
-        // SAVE
-        // =========================================================
-
-        private void SaveSettingsButton_Click(
-            object sender,
-            RoutedEventArgs e)
+        private void Setting_Click(object sender, RoutedEventArgs e)
         {
-            PersistSettings();
+            var settings = SettingsService.Current.Copy();
+            settings.ConfirmDangerousActions = ConfirmDangerousActionsCheckBox.IsChecked == true;
+            settings.RunAsAdministrator = RunAsAdministratorCheckBox.IsChecked == true;
+            settings.ShowNotifications = ShowNotificationsCheckBox.IsChecked == true;
+            settings.SaveStartupColumns = SaveStartupColumnsCheckBox.IsChecked == true;
+            settings.SaveStartupColumnOrder = SaveStartupColumnOrderCheckBox.IsChecked == true;
+            settings.ShowSystemStartupItems = ShowSystemStartupItemsCheckBox.IsChecked == true;
+            settings.CreateRestorePointBeforeChanges = CreateRestorePointCheckBox.IsChecked == true;
+            settings.BackupBeforeChanges = BackupBeforeChangesCheckBox.IsChecked == true;
+            try { SettingsService.ApplyBackup(settings); }
+            catch(Exception ex) { LoadSettingsToInterface(); MessageBox.Show(ex.Message,"Ошибка сохранения"); }
         }
-
-        private void Setting_Click(object sender, RoutedEventArgs e) => PersistSettings();
-
-        private void PersistSettings()
-        {
-            if (_isLoadingSettings || !IsLoaded) return;
-            try
-            {
-                SettingsService.ApplyBackup(ReadInterface());
-                ApplySettingsToWindow();
-            }
-            catch (Exception ex)
-            {
-                LoadSettingsToInterface();
-                MessageBox.Show($"Не удалось сохранить настройки. {ex.Message}", "WinTweaker");
-            }
-        }
-
-        // =========================================================
-        // SAVE DATA
-        // =========================================================
-
-        private AppSettings ReadInterface()
-        {
-            var settings = new AppSettings { UiScale = SettingsService.Current.UiScale };
-
-
-            // =====================================================
-            // INTERFACE
-            // =====================================================
-
-            settings.DarkTheme =
-                DarkThemeCheckBox.IsChecked == true;
-
-            settings.AccentColor =
-                AccentColorComboBox.SelectedValue
-                as string
-                ?? "Blue";
-
-
-            // =====================================================
-            // BEHAVIOR
-            // =====================================================
-
-            settings.ConfirmDangerousActions =
-                ConfirmDangerousActionsCheckBox.IsChecked == true;
-
-            settings.RunAsAdministrator =
-                RunAsAdministratorCheckBox.IsChecked == true;
-
-            settings.ShowNotifications =
-                ShowNotificationsCheckBox.IsChecked == true;
-
-
-            // =====================================================
-            // STARTUP
-            // =====================================================
-
-            settings.SaveStartupColumns =
-                SaveStartupColumnsCheckBox.IsChecked == true;
-
-            settings.SaveStartupColumnOrder =
-                SaveStartupColumnOrderCheckBox.IsChecked == true;
-
-            settings.ShowSystemStartupItems =
-                ShowSystemStartupItemsCheckBox.IsChecked == true;
-
-
-            // =====================================================
-            // SECURITY
-            // =====================================================
-
-            settings.CreateRestorePointBeforeChanges =
-                CreateRestorePointCheckBox.IsChecked == true;
-
-            settings.BackupBeforeChanges =
-                BackupBeforeChangesCheckBox.IsChecked == true;
-            return settings;
-        }
-
-
-        // =========================================================
-        // APPLY
-        // =========================================================
 
         private void ApplySettingsToWindow()
         {
@@ -201,20 +74,8 @@ namespace WinTweaker.Pages
         // LIVE ACCENT COLOR
         // =========================================================
 
-        private void AccentColorComboBox_SelectionChanged(
-            object sender,
-            SelectionChangedEventArgs e)
-        {
-            if (AccentColorComboBox == null)
-                return;
-
-            if (_isLoadingSettings)
-                return;
-
-
-            PersistSettings();
-        }
-
+        private void OpenAppearance(object sender, RoutedEventArgs e) =>
+            (Window.GetWindow(this) as MainWindow)?.ShowAppearance();
 
         // =========================================================
         // RESET

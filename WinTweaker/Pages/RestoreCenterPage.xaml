@@ -3,60 +3,68 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
     <Page.Resources>
-        <Style TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
-            <Setter Property="Padding" Value="14,8"/>
-            <Setter Property="Margin" Value="0,0,10,8"/>
-            <Setter Property="MinHeight" Value="36"/>
+        <Style x:Key="RestoreTitle" TargetType="TextBlock" >
+            <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="12,0,0,0"/>
         </Style>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource ThemeCard}"/>
-            <Setter Property="Padding" Value="22"/>
-            <Setter Property="Margin" Value="0,0,0,16"/>
-            <Setter Property="CornerRadius" Value="12"/>
-        </Style>
-        <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
-        <Style x:Key="Description" TargetType="TextBlock">
+        <Style x:Key="Description" TargetType="TextBlock" >
             <Setter Property="Foreground" Value="{DynamicResource ThemeMuted}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="Margin" Value="0,8,0,14"/>
+            <Setter Property="Margin" Value="0,6,0,12"/>
         </Style>
     </Page.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="30">
-            <TextBlock Text="Восстановление" FontSize="30" FontWeight="Bold"/>
-            <TextBlock Text="Точки Windows, копии настроек и отмена изменений WinTweaker." Style="{StaticResource Description}"/>
-            <Border Style="{StaticResource Card}">
+        <StackPanel Margin="{DynamicResource PagePadding}">
+            <TextBlock Text="Восстановление" Style="{DynamicResource PageTitle}" Margin="0,0,0,16"/>
+            <Border Style="{DynamicResource CardStyle}">
                 <StackPanel>
-                    <TextBlock Text="Точки восстановления Windows" Style="{StaticResource Heading}"/>
-                    <TextBlock Text="Для создания точки нужна включённая защита системы. Выбор точки и восстановление выполняются в мастере Windows." Style="{StaticResource Description}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE777;" FontSize="20" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Точки восстановления Windows" Style="{StaticResource RestoreTitle}"/>
+                    </StackPanel>
+                    <TextBlock Text="Включите защиту системного диска перед созданием точки. Выбрать точку и восстановить систему можно в мастере Windows." Style="{StaticResource Description}"/>
                     <WrapPanel>
-                        <Button x:Name="CreatePointButton" Content="Создать точку" Click="CreatePoint_Click"/>
-                        <Button Content="Открыть мастер Windows" Click="OpenWizard_Click"/>
+                        <Button x:Name="CreatePointButton" Content="Создать точку" Style="{DynamicResource PrimaryButton}" Click="CreatePoint_Click"/>
+                        <Button Content="Открыть мастер Windows" Margin="8,0,0,0" Click="OpenWizard_Click"/>
                     </WrapPanel>
-                    <TextBlock x:Name="PointStatus" TextWrapping="Wrap" Foreground="{DynamicResource ThemeMuted}" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="PointStatus" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}">
+            <Border Style="{DynamicResource CardStyle}" Margin="0,12,0,0">
                 <StackPanel>
-                    <TextBlock Text="Настройки WinTweaker" Style="{StaticResource Heading}"/>
-                    <TextBlock Text="JSON-копия содержит настройки приложения, а не настройки Windows и не историю отката." Style="{StaticResource Description}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE74E;" FontSize="20" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Копия настроек WinTweaker" Style="{StaticResource RestoreTitle}"/>
+                    </StackPanel>
+                    <TextBlock Text="В файл JSON входят настройки приложения. Параметры Windows и история отката хранятся отдельно." Style="{StaticResource Description}"/>
                     <WrapPanel>
-                        <Button Content="Экспортировать настройки" Click="ExportSettings_Click"/>
-                        <Button Content="Импортировать настройки" Click="ImportSettings_Click"/>
+                        <Button Content="Экспортировать" Click="ExportSettings_Click"/>
+                        <Button Content="Импортировать" Margin="8,0,0,0" Click="ImportSettings_Click"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}">
+            <Border Style="{DynamicResource CardStyle}" Margin="0,12,0,0">
                 <StackPanel>
-                    <TextBlock Text="Откат твиков" Style="{StaticResource Heading}"/>
-                    <TextBlock Text="Последнее изменение игрового режима можно отменить после перезапуска WinTweaker. Исходное разрешение доступно только до закрытия программы. Сетевые изменения не откатываются." Style="{StaticResource Description}"/>
-                    <WrapPanel>
-                        <Button x:Name="UndoGameModeButton" Content="Откатить игровой режим" Click="UndoGameMode_Click"/>
-                        <Button x:Name="UndoDisplayButton" Content="Вернуть исходное разрешение" Click="UndoDisplay_Click"/>
-                    </WrapPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE7A7;" FontSize="20" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Откат твиков" Style="{StaticResource RestoreTitle}"/>
+                    </StackPanel>
+                    <TextBlock Text="Сетевые изменения откатить нельзя." Style="{StaticResource Description}"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" x:Name="UndoGameModeButton" Content="Откатить" AutomationProperties.Name="Откатить игровой режим" MinWidth="112" VerticalAlignment="Center" Click="UndoGameMode_Click"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Игровой режим" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="GameStatus" Style="{DynamicResource Caption}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Height="1" Background="{DynamicResource ThemeBorder}" Margin="0,12"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" x:Name="UndoDisplayButton" Content="Вернуть" AutomationProperties.Name="Вернуть исходное разрешение" MinWidth="112" VerticalAlignment="Center" Click="UndoDisplay_Click"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Разрешение экрана" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="DisplayStatus" Style="{DynamicResource Caption}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

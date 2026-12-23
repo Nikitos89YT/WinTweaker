@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using WinTweaker.Services;
 
 namespace WinTweaker.Pages;
@@ -8,16 +8,17 @@ public partial class HomePage
     public HomePage()
     {
         InitializeComponent();
-        CpuText.Text = SystemInfoService.GetCpu();
-        GpuText.Text = SystemInfoService.GetGpu();
-        RamText.Text = SystemInfoService.GetRam();
-        WindowsText.Text = SystemInfoService.GetWindows();
-        MotherboardText.Text = SystemInfoService.GetMotherboard();
-        Loaded += (_, _) =>
+        Machine.Text = Environment.MachineName;
+        Loaded += async (_, _) =>
         {
             LiveMonitorWindow.LockChanged += UpdateUnlockButton;
             UpdateUnlockButton();
             LiveMetrics.Subscribe(UpdateMonitor);
+            if (_infoStarted) return;
+            _infoStarted = true;
+            var info = await Task.Run(() => (SystemInfoService.GetCpu(), SystemInfoService.GetGpu(),
+                SystemInfoService.GetRam(), SystemInfoService.GetWindows(), SystemInfoService.GetMotherboard()));
+            (CpuText.Text,GpuText.Text,RamText.Text,WindowsText.Text,MotherboardText.Text) = info;
         };
         Unloaded += (_, _) =>
         {
@@ -26,6 +27,9 @@ public partial class HomePage
         };
     }
 
+    private bool _infoStarted;
+    private void OpenSection(object sender, RoutedEventArgs e) =>
+        ((MainWindow)Window.GetWindow(this)).Navigate((string)((System.Windows.Controls.Button)sender).Tag);
     private void UpdateMonitor(Metrics sample)
     {
         CpuUsageText.Text = Format(sample.Cpu);

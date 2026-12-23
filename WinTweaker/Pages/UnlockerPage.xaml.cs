@@ -1,103 +1,138 @@
 using Microsoft.Win32;
 using WinTweaker.Components;
 using System.Windows;
-using System.Windows.Media;
 using WinTweaker.Services;
 
 namespace WinTweaker.Pages
 {
     public partial class UnlockerPage
     {
-        private readonly SolidColorBrush _green =
-            new SolidColorBrush(Color.FromRgb(100, 210, 130));
+        private sealed record Policy(UnlockerCard Card, Func<bool?> Read, Action Restore, bool IsTaskManager)
+        {
+            public bool? Restricted { get; set; }
+        }
 
-        private readonly SolidColorBrush _red =
-            new SolidColorBrush(Color.FromRgb(240, 96, 96));
-
-        private readonly SolidColorBrush _gray =
-            new SolidColorBrush(Color.FromRgb(180, 185, 195));
-
-        private readonly List<Action> _refreshPolicies = new();
+        private readonly List<Policy> _policies = [];
 
         public UnlockerPage()
         {
             InitializeComponent();
-
-            foreach (var restriction in UserRestriction.All)
-            {
-                var card = new UnlockerCard
-                {
-                    Title = restriction.Title,
-                    Description = restriction.Description
-                };
-                PolicyCards.Children.Add(card);
-                bool offerRestore = false;
-
-                void Refresh()
-                {
-                    try
+            Add(new UnlockerCard { Title = "Диспетчер задач", Glyph = "\uE9D9",
+                Description = "Доступ к списку процессов и показателям производительности." },
+                TaskManagerUnlocker.IsLocked, () => SetTaskManager(false), true);
+            foreach (var policy in UserRestriction.All)
+                Add(new UnlockerCard { Title = policy.Title, Description = policy.Description,
+                    Glyph = policy.ValueName switch
                     {
-                        offerRestore = restriction.IsRestricted(Registry.CurrentUser);
-                        card.Status = offerRestore ? "● Обнаружено ограничение" : "● Запрет не обнаружен";
-                        card.StatusColor = offerRestore ? _red : _green;
-                        card.ButtonText = offerRestore ? "Восстановить" : "Проверить";
-                        card.ToolTip = null;
-                    }
-                    catch (Exception ex)
-                    {
-                        offerRestore = false;
-                        card.Status = "● Не удалось прочитать политику";
-                        card.StatusColor = _gray;
-                        card.ButtonText = "Проверить";
-                        card.ToolTip = ex.Message;
-                    }
-                }
-
-                _refreshPolicies.Add(Refresh);
-                card.Loaded += (_, _) => Refresh();
-                card.ActionClicked += (_, _) =>
-                {
-                    try
-                    {
-                        if (offerRestore)
-                            restriction.Restore(Registry.CurrentUser);
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        ShowError("Windows запретила изменение политики. Запустите WinTweaker от имени администратора под той же учётной записью.");
-                    }
-                    catch (Exception ex)
-                    {
-                        ShowError(ex.Message);
-                    }
-                    Refresh();
-                };
-            }
-
-            Loaded += (_, _) => UpdateTaskManagerStatus();
+                        "DisableCMD" => "\uE756", "DisallowRun" => "\uE943", "NoRun" => "\uE768",
+                        "NoControlPanel" => "\uE713", _ => "\uE8B7"
+                    } }, () => policy.IsRestricted(Registry.CurrentUser),
+                    () => policy.Restore(Registry.CurrentUser), false);
+            Loaded += (_, _) => Refresh();
         }
-        // ========================================
-        // ДИСПЕТЧЕР ЗАДАЧ
-        // ========================================
+
+        private void Add(UnlockerCard card, Func<bool?> read, Action restore, bool taskManager)
+        {
+            var policy = new Policy(card, read, restore, taskManager);
+            PolicyCards.Children.Add(card);
+            _policies.Add(policy);
+            card.ActionClicked += async (_, _) =>
+            {
+                bool lockTest = policy.IsTaskManager && policy.Restricted == false;
+                if (!lockTest && policy.Restricted != true)
+                {
+                    Refresh();
+                    Report(policy.Restricted == null ? $"{card.Title} — {card.ToolTip}" : $"{card.Title} — проверено.",
+                        policy.Restricted == null ? "DangerBrush" : "InfoBrush");
+                    return;
+                }
+                if (!Confirm(lockTest ? "Тест заблокирует Диспетчер задач до ручного восстановления через Unlocker. Продолжить?"
+                        : $"Снять ограничение для «{card.Title}»?")) return;
+                await RunAsync(() =>
+                {
+                    if (lockTest) SetTaskManager(true);
+                    else policy.Restore();
+                    if (policy.Read() != lockTest)
+                        throw new InvalidOperationException("Не удалось подтвердить изменение политики.");
+                    return ($"{card.Title} — " + (lockTest ? "доступ ограничен." : "ограничение снято."), false);
+                });
+            };
+        }
+
+        private static void SetTaskManager(bool locked)
+        {
+            if (!(locked ? TaskManagerUnlocker.Lock() : TaskManagerUnlocker.Unlock()))
+                throw new InvalidOperationException("Windows не разрешила изменение или запрос UAC отменён.");
+        }
+
+        private static bool Confirm(string message) => AppDialogs.Show(message, "Unlocker",
+            MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+
+        private void Refresh()
+        {
+            foreach (var p in _policies)
+            {
+                string? error = null;
+                try { p.Restricted = p.Read(); }
+                catch (Exception ex) { p.Restricted = null; error = ex.Message; }
+                p.Card.SetState(p.Restricted, p.IsTaskManager,
+                    p.Restricted == null ? error ?? "Не удалось прочитать политику." : null);
+            }
+            int restricted = _policies.Count(p => p.Restricted == true);
+            int unknown = _policies.Count(p => p.Restricted == null);
+            Summary.Text = $"Без запрета  {_policies.Count - restricted - unknown}   ·   Ограничено  {restricted}   ·   Недоступно  {unknown}";
+            Report("Проверены политики текущего пользователя.", "ThemeMuted");
+            Filter();
+        }
+
+        private void Filter()
+        {
+            foreach (var p in _policies)
+                p.Card.Visibility = OnlyIssues.IsChecked == true && p.Restricted == false ? Visibility.Collapsed : Visibility.Visible;
+            Empty.Visibility = _policies.All(p => p.Card.Visibility == Visibility.Collapsed) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Filter_Click(object sender, RoutedEventArgs e) => Filter();
+        private void Refresh_Click(object sender, RoutedEventArgs e) => Refresh();
+
+        private void Report(string text, string color)
+        {
+            BatchResult.Text = text;
+            BatchResult.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, color);
+        }
 
         private async void CheckAll_Click(object sender, RoutedEventArgs e)
         {
-            IsEnabled = false;
-            BatchResult.Text = "Проверяем ограничения…";
+            if (Confirm("Проверить все перечисленные политики и снять обнаруженные ограничения?"))
+                await RunAsync(CheckAndRestoreAll);
+        }
+
+        private async Task RunAsync(Func<(string Message, bool Error)> operation)
+        {
+            BatchActions.IsEnabled = PolicyCards.IsEnabled = false;
+            BusyBar.Visibility = Visibility.Visible;
+            BusyBar.IsIndeterminate = true;
+            Report("Изменяем политики…", "InfoBrush");
             try
             {
-                BatchResult.Text = await Task.Run(CheckAndRestoreAll);
+                var result = await Task.Run(operation);
+                Refresh();
+                Report(result.Message, result.Error ? "DangerBrush" : "SuccessBrush");
+            }
+            catch (Exception ex)
+            {
+                Refresh();
+                Report(ex.Message, "DangerBrush");
             }
             finally
             {
-                IsEnabled = true;
-                UpdateTaskManagerStatus();
-                foreach (var refresh in _refreshPolicies)
-                    refresh();
+                BusyBar.IsIndeterminate = false;
+                BusyBar.Visibility = Visibility.Collapsed;
+                BatchActions.IsEnabled = PolicyCards.IsEnabled = true;
             }
         }
 
-        private static string CheckAndRestoreAll()
+        private static (string, bool) CheckAndRestoreAll()
         {
             int available = 0, restored = 0;
             var failures = new List<string>();
@@ -137,82 +172,8 @@ namespace WinTweaker.Pages
                     () => policy.Restore(Registry.CurrentUser));
 
             string summary = $"Без запрета: {available}. Разблокировано: {restored}. Ошибок: {failures.Count}.";
-            return string.Join(Environment.NewLine, failures.Prepend(summary));
+            return (string.Join(Environment.NewLine, failures.Prepend(summary)), failures.Count > 0);
         }
 
-        private void UpdateTaskManagerStatus()
-        {
-            bool? locked = TaskManagerUnlocker.IsLocked();
-
-            if (locked == true)
-            {
-                TaskManagerCard.Status = "🔴 Заблокирован";
-                TaskManagerCard.StatusColor = _red;
-                TaskManagerCard.ButtonText = "Разблокировать";
-            }
-            else if (locked == false)
-            {
-                TaskManagerCard.Status = "🟢 Доступен";
-                TaskManagerCard.StatusColor = _green;
-                TaskManagerCard.ButtonText = "Тест блокировки";
-            }
-            else
-            {
-                TaskManagerCard.Status = "⚪ Не удалось определить";
-                TaskManagerCard.StatusColor = _gray;
-                TaskManagerCard.ButtonText = "Проверить";
-            }
-        }
-
-        private void TaskManagerCard_ActionClicked(
-            object sender,
-            RoutedEventArgs e)
-        {
-            bool? locked = TaskManagerUnlocker.IsLocked();
-
-            if (locked == null)
-            {
-                ShowError(
-                    "Не удалось определить состояние Диспетчера задач.");
-
-                return;
-            }
-
-            bool success;
-
-            if (locked == true)
-            {
-                success = TaskManagerUnlocker.Unlock();
-            }
-            else
-            {
-                success = TaskManagerUnlocker.Lock();
-            }
-
-            if (!success)
-            {
-                ShowError(
-                    "Операция не выполнена.\n\n" +
-                    "Возможно, запрос UAC был отменён " +
-                    "или Windows не разрешила изменение политики.");
-
-                return;
-            }
-
-            UpdateTaskManagerStatus();
-        }
-
-        // ========================================
-        // ОШИБКА
-        // ========================================
-
-        private static void ShowError(string message)
-        {
-            AppDialogs.Show(
-                message,
-                "WinTweaker",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +10,8 @@ namespace WinTweaker.Services
     {
         private const string RunKey =
             @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+        private const string LegacyRunKey = RunKey + "_WinTweakerDisabled";
 
         private const string RunOnceKey =
             @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
@@ -43,24 +45,12 @@ namespace WinTweaker.Services
         {
             List<StartupItem> items = new();
 
-            /*
-             * На случай, если старая версия WinTweaker
-             * успела перенести что-то в свои временные ключи,
-             * пытаемся аккуратно вернуть это обратно.
-             */
-            MigrateLegacyDisabledRegistry(
-                Registry.CurrentUser,
-                RegistryHive.CurrentUser,
-                RunKey,
-                "Registry (текущий пользователь)",
-                items);
-
-            MigrateLegacyDisabledRegistry(
-                Registry.LocalMachine,
-                RegistryHive.LocalMachine,
-                RunKey,
-                "Registry (все пользователи)",
-                items);
+            // Сканирование не должно изменять автозапуск. Старые значения можно
+            // перенести по одному после подтверждения в окне сведений.
+            ReadRegistryRun(Registry.CurrentUser, RegistryHive.CurrentUser, LegacyRunKey, StartupApprovedRun,
+                "Registry (текущий пользователь)", items);
+            ReadRegistryRun(Registry.LocalMachine, RegistryHive.LocalMachine, LegacyRunKey, StartupApprovedRun,
+                "Registry (все пользователи)", items);
 
             // Обычный Run
             ReadRegistryRun(
@@ -153,7 +143,7 @@ namespace WinTweaker.Services
                         continue;
                     }
 
-                    bool enabled =
+                    bool enabled = subKey != LegacyRunKey &&
                         GetStartupApprovedState(
                             root,
                             approvedKey,
@@ -186,7 +176,8 @@ namespace WinTweaker.Services
                         StartupApprovedSubKey =
                             approvedKey,
 
-                        CanToggle = true
+                        IsLegacy = subKey == LegacyRunKey,
+                        CanToggle = subKey != LegacyRunKey
                     });
                 }
             }
@@ -631,88 +622,37 @@ namespace WinTweaker.Services
         // МИГРАЦИЯ СТАРОЙ ВЕРСИИ WIN TWEAKER
         // ============================================================
 
-        private static void MigrateLegacyDisabledRegistry(
-            RegistryKey root,
-            RegistryHive hive,
-            string originalSubKey,
-            string source,
-            List<StartupItem> items)
+        internal static void MigrateLegacyEntry(StartupItem item)
         {
-            const string legacySuffix =
-                "_WinTweakerDisabled";
+            if (!item.IsLegacy || item.RegistrySubKey != LegacyRunKey)
+                throw new InvalidOperationException("Выберите запись из предыдущей версии.");
 
-            try
-            {
-                string oldSubKey =
-                    originalSubKey + legacySuffix;
+            var root = GetRegistryRoot(item.RegistryRoot);
+            using var old = root.OpenSubKey(LegacyRunKey, writable: true);
+            string name = item.RegistryValueName;
+            const RegistryValueOptions raw = RegistryValueOptions.DoNotExpandEnvironmentNames;
+            if (old?.GetValue(name, null, raw) is not string command || command != item.Command ||
+                (int)old.GetValueKind(name) != item.RegistryValueKind)
+                throw new InvalidOperationException("Запись изменилась. Обновите список.");
 
-                using RegistryKey? oldKey =
-                    root.OpenSubKey(
-                        oldSubKey,
-                        writable: true);
+            using var target = root.CreateSubKey(RunKey, writable: true);
+            if (target.GetValue(name, null, raw) != null)
+                throw new InvalidOperationException("Запись с таким именем уже есть в Run. Перенос отменён.");
 
-                if (oldKey == null)
-                    return;
+            // Сначала помечаем запись отключённой. Удаляем исходник только
+            // после проверки команды и состояния в новых разделах.
+            using var approved = root.CreateSubKey(StartupApprovedRun, writable: true);
+            var data = GetExistingApprovalData(approved, name);
+            data[0] = DisabledState;
+            approved.SetValue(name, data, RegistryValueKind.Binary);
+            if (!VerifyStartupApproved(root, StartupApprovedRun, name, false))
+                throw new InvalidOperationException("Не удалось подтвердить отключённое состояние записи.");
 
-                string approvedKey =
-                    StartupApprovedRun;
-
-                using RegistryKey target =
-                    root.CreateSubKey(
-                        originalSubKey,
-                        writable: true);
-
-                foreach (string valueName in oldKey.GetValueNames())
-                {
-                    object? value =
-                        oldKey.GetValue(
-                            valueName,
-                            null,
-                            RegistryValueOptions.DoNotExpandEnvironmentNames);
-
-                    if (value == null)
-                        continue;
-
-                    RegistryValueKind kind;
-
-                    try
-                    {
-                        kind =
-                            oldKey.GetValueKind(valueName);
-                    }
-                    catch
-                    {
-                        continue;
-                    }
-
-                    target.SetValue(
-                        valueName,
-                        value,
-                        kind);
-
-                    oldKey.DeleteValue(
-                        valueName,
-                        throwOnMissingValue: false);
-
-                    using RegistryKey approved =
-                        root.CreateSubKey(
-                            approvedKey,
-                            writable: true);
-
-                    byte[] data = new byte[12];
-
-                    data[0] = DisabledState;
-
-                    approved.SetValue(
-                        valueName,
-                        data,
-                        RegistryValueKind.Binary);
-                }
-            }
-            catch
-            {
-                // Миграция не должна ломать запуск приложения.
-            }
+            target.SetValue(name, command, (RegistryValueKind)item.RegistryValueKind);
+            if (target.GetValue(name, null, raw) as string != command ||
+                old.GetValue(name, null, raw) as string != command)
+                throw new InvalidOperationException("Не удалось проверить перенос. Исходная запись сохранена.");
+            old.DeleteValue(name);
         }
 
         // ============================================================

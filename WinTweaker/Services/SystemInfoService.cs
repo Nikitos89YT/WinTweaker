@@ -214,14 +214,14 @@ namespace WinTweaker.Services
         {
             try
             {
-                EnsureCpuCounter();
+                if (_cpuCounter == null) { EnsureCpuCounter(); return null; }
 
                 if (_cpuCounter == null)
                     return null;
 
                 double value = _cpuCounter.NextValue();
 
-                return Math.Clamp(value, 0, 100);
+                return double.IsFinite(value) ? Math.Clamp(value, 0, 100) : null;
             }
             catch
             {
@@ -274,6 +274,14 @@ namespace WinTweaker.Services
 
         private static readonly Dictionary<string, PerformanceCounter> GpuCounters = new();
 
+        internal static void ReleaseCounters()
+        {
+            _cpuCounter?.Dispose();
+            _cpuCounter = null;
+            foreach (var counter in GpuCounters.Values) counter.Dispose();
+            GpuCounters.Clear();
+        }
+
         public static double? GetGpuUsage()
         {
             try
@@ -310,3 +318,4 @@ namespace WinTweaker.Services
         }
     }
 }
+

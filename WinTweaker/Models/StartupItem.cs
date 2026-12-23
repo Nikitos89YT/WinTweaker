@@ -33,26 +33,25 @@ namespace WinTweaker.Models
 
         public bool CanToggle { get; set; }
 
-        // Для системных записей:
-        // "🔒 Системный"
-        // "🟣 При входе"
-        // "🟠 Отключено"
-        public string CustomStatusText { get; set; } = "";
+        public bool IsLegacy { get; init; }
 
-        public string StatusText
+        public System.Windows.Media.ImageSource? Icon { get; set; }
+
+        public string DisplaySource => Source
+            .Replace("Registry", "Реестр")
+            .Replace("Startup Folder", "Папка")
+            .Replace(" (текущий пользователь)", " · пользователь")
+            .Replace(" (все пользователи)", " · все");
+
+        public string DisplayType => ItemType switch
         {
-            get
-            {
-                if (!string.IsNullOrWhiteSpace(
-                        CustomStatusText))
-                {
-                    return CustomStatusText;
-                }
+            "Registry" when IsLegacy => "Архив WinTweaker",
+            "Registry" => RegistrySubKey.EndsWith("RunOnce") ? "Однократно" : "При входе",
+            "StartupFolder" => "При входе",
+            _ when LogonIndex > 0 => $"Триггер №{LogonIndex}",
+            _ => ItemType
+        };
 
-                return IsEnabled
-                    ? "🟢 Включено"
-                    : "🟠 Отключено";
-            }
-        }
+        public string StatusText => IsEnabled ? "Включено" : "Отключено";
     }
 }

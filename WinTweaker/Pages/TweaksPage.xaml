@@ -1,358 +1,214 @@
 <Page x:Class="WinTweaker.Pages.TweaksPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="{DynamicResource ThemeWindow}">
-
+      Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
     <Page.Resources>
-
-
+        <Style x:Key="ItemTitle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="SectionGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource IconFont}"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Divider" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ThemeBorder}"/>
+            <Setter Property="Height" Value="1"/>
+        </Style>
     </Page.Resources>
-
-
-    <!-- ========================================================= -->
-    <!-- CONTENT -->
-    <!-- ========================================================= -->
-
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
-
-        <!-- ИЗМЕНЕНО: 30 -> 40 -->
-
-        <Grid Margin="40">
-
-            <Grid.RowDefinitions>
-
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-
-            </Grid.RowDefinitions>
-
-
-            <!-- ================================================= -->
-            <!-- HEADER -->
-            <!-- ================================================= -->
-
-            <StackPanel Grid.Row="0"
-                        Margin="0,0,0,25">
-
-                <TextBlock
-                    Text="Tweaks"
-                    FontSize="30"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource ThemeText}"/>
-
-                <TextBlock
-                    Text="Игровой режим, параметры экрана и сети."
-                    FontSize="14"
-                    Foreground="{DynamicResource ThemeMuted}"
-                    Margin="0,6,0,0"/>
-
-            </StackPanel>
-
-
-            <!-- ================================================= -->
-            <!-- GAME MODE -->
-            <!-- ================================================= -->
-
-            <Border
-                Grid.Row="1"
-                Background="{DynamicResource ThemeCard}"
-                CornerRadius="14"
-                Padding="22"
-                Margin="0,0,0,18">
-
-                <Grid>
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0">
-
-                        <TextBlock
-                            Text="🎮 Game Mode"
-                            FontSize="20"
-                            FontWeight="SemiBold"
-                            Foreground="{DynamicResource ThemeText}"/>
-
-                        <TextBlock
-                            Text="Включает игровой режим Windows для игр."
-                            FontSize="13"
-                            Foreground="{DynamicResource ThemeMuted}"
-                            Margin="0,7,0,10"/>
-
-                        <TextBlock
-                            x:Name="GameModeStatusText"
-                            Text="Проверка..."
-                            FontSize="14"
-                            FontWeight="SemiBold"/>
-
-                    </StackPanel>
-
-                    <Button
-                        x:Name="GameModeButton"
-                        Grid.Column="1"
-                        Content="Переключить"
-                        Width="140"
-                        Height="42"
-                        Margin="20,0,0,0"
-                        VerticalAlignment="Center"
-                        Click="GameModeButton_Click"/>
-
-                </Grid>
-
-            </Border>
-
-
-            <!-- ================================================= -->
-            <!-- DISPLAY -->
-            <!-- ================================================= -->
-
-            <Border
-                Grid.Row="2"
-                Background="{DynamicResource ThemeCard}"
-                CornerRadius="14"
-                Padding="22"
-                Margin="0,0,0,18">
-
+    <DockPanel Margin="{DynamicResource PagePadding}">
+        <TextBlock x:Name="OperationStatus" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,8"
+                   Foreground="{DynamicResource InfoBrush}" AutomationProperties.LiveSetting="Polite"/>
+        
+        <Grid>
+            <ScrollViewer x:Name="TweaksView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-
-                    <TextBlock
-                        Text="🖥 Режим растяжения"
-                        FontSize="20"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource ThemeText}"/>
-
-                    <TextBlock
-                        Text="Меняет разрешение только основного монитора."
-                        FontSize="13"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,7,0,3"/>
-
-                    <TextBlock
-                        Text="Второй монитор не изменяется."
-                        FontSize="12"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,18"/>
-
-
-                    <Border
-                        Background="{DynamicResource ThemeWindow}"
-                        CornerRadius="10"
-                        Padding="15"
-                        Margin="0,0,0,16">
-
-                        <StackPanel>
-
-                            <TextBlock
-                                Text="Текущий режим"
-                                FontSize="12"
-                                Foreground="{DynamicResource ThemeMuted}"/>
-
-                            <TextBlock
-                                x:Name="CurrentResolutionText"
-                                Text="Проверка..."
-                                FontSize="16"
-                                FontWeight="SemiBold"
-                                Foreground="{DynamicResource ThemeText}"
-                                Margin="0,4,0,0"/>
-
+                    <TextBlock Text="Твики" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Настройки игр и основного монитора" Style="{StaticResource Hint}"/>
+                    <DockPanel Margin="0,20,0,0">
+                        <ComboBox x:Name="Category" DockPanel.Dock="Right" Width="184" Margin="12,0,0,0"
+                                  AutomationProperties.Name="Категория твиков" SelectedIndex="0">
+                            <ComboBoxItem Content="Все категории"/>
+                            <ComboBoxItem Content="Игры"/>
+                            <ComboBoxItem Content="Экран"/>
+                        </ComboBox>
+                        <TextBox x:Name="Search" Style="{StaticResource SearchInput}" Tag="Найти по названию или описанию"
+                                 AutomationProperties.Name="Поиск твиков"/>
+                    </DockPanel>
+                    <StackPanel x:Name="GameSection" Margin="0,20,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE7FC;"/>
+                            <TextBlock x:Name="GameCategory" Text="Игры" Style="{StaticResource SectionTitle}"/>
                         </StackPanel>
-
-                    </Border>
-
-
-                    <TextBlock
-                        Text="Игровое разрешение"
-                        FontSize="13"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,7"/>
-
-                    <ComboBox
-                        x:Name="StretchResolutionComboBox"
-                        Height="42"
-                        Margin="0,0,0,18"
-                        DisplayMemberPath="DisplayName"/>
-
-
-                    <StackPanel Orientation="Horizontal">
-
-                        <Button
-                            x:Name="StretchButton"
-                            Content="Включить растяжение"
-                            Width="190"
-                            Height="42"
-                            Margin="0,0,10,0"
-                            Click="StretchButton_Click"/>
-
-                        <Button
-                            x:Name="RestoreResolutionButton"
-                            Content="Вернуть исходное"
-                            Width="160"
-                            Height="42"
-                            Click="RestoreResolutionButton_Click"/>
-
+                        <Border Style="{StaticResource CardStyle}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                    <TextBlock x:Name="GameModeStatusText" VerticalAlignment="Center" Margin="0,0,12,0"
+                                               FontWeight="SemiBold" Text="Проверка…"/>
+                                    <CheckBox x:Name="GameModeSwitch" Style="{StaticResource SwitchStyle}" Visibility="Collapsed"
+                                              AutomationProperties.Name="Игровой режим Windows" Click="GameModeButton_Click"/>
+                                    <Button x:Name="GameModeButton" Content="Включить" Visibility="Collapsed"
+                                            AutomationProperties.Name="Включить игровой режим Windows" Click="GameModeButton_Click"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="GameTitle" Text="Игровой режим Windows" Style="{StaticResource ItemTitle}"/>
+                                    <TextBlock x:Name="GameDescription" Style="{StaticResource Hint}"
+                                               Text="Windows отдаёт приоритет игре и ограничивает фоновые обновления."/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
-
-                </StackPanel>
-
-            </Border>
-
-
-            <!-- ================================================= -->
-            <!-- NETWORK -->
-            <!-- ================================================= -->
-
-            <Border
-                Grid.Row="3"
-                Background="{DynamicResource ThemeCard}"
-                CornerRadius="14"
-                Padding="22"
-                Margin="0,0,0,18">
-
-                <StackPanel>
-
-                    <TextBlock
-                        Text="🌐 Сеть"
-                        FontSize="20"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource ThemeText}"/>
-
-                    <TextBlock
-                        Text="Управление сетевыми адаптерами и сетевыми компонентами Windows."
-                        FontSize="13"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,7,0,18"/>
-
-
-                    <TextBlock
-                        Text="Сетевой адаптер"
-                        FontSize="13"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,7"/>
-
-                    <ComboBox
-                        x:Name="NetworkAdapterComboBox"
-                        Height="42"
-                        Margin="0,0,0,10"
-                        DisplayMemberPath="Name"
-                        SelectionChanged="NetworkAdapterComboBox_SelectionChanged"/>
-
-
-                    <TextBlock
-                        x:Name="NetworkAdapterStatusText"
-                        Text="Адаптер не выбран"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,14"/>
-
-
-                    <Button
-                        x:Name="NetworkAdapterToggleButton"
-                        Content="Включить / выключить"
-                        Width="230"
-                        Height="42"
-                        HorizontalAlignment="Left"
-                        Margin="0,0,0,22"
-                        Click="NetworkAdapterToggleButton_Click"/>
-
-
-                    <TextBlock
-                        Text="Текущий DNS"
-                        FontSize="13"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,7"/>
-
-
-                    <Border
-                        Background="{DynamicResource ThemeWindow}"
-                        CornerRadius="8"
-                        Padding="12"
-                        Margin="0,0,0,16">
-
-                        <TextBlock
-                            x:Name="CurrentDnsText"
-                            Text="Проверка..."
-                            FontSize="13"
-                            Foreground="{DynamicResource ThemeText}"
-                            TextWrapping="Wrap"/>
-
+                    <StackPanel x:Name="DisplaySection" Margin="0,20,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE7F4;"/>
+                            <TextBlock x:Name="DisplayCategory" Text="Экран" Style="{StaticResource SectionTitle}"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource CardStyle}" Padding="0">
+                            <StackPanel>
+                                <DockPanel Margin="{DynamicResource CardPadding}">
+                                    <Button x:Name="RestoreResolutionButton" Content="Вернуть исходное" DockPanel.Dock="Right"
+                                            VerticalAlignment="Center" Click="RestoreResolutionButton_Click"
+                                            ToolTipService.ShowOnDisabled="True" ToolTip="Исходный режим сохраняется до закрытия WinTweaker."/>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock x:Name="MonitorTitle" Text="Основной монитор" Style="{StaticResource ItemTitle}"/>
+                                        <TextBlock x:Name="CurrentResolutionText" Text="Проверка…" Margin="0,4,0,0"
+                                                   Foreground="{DynamicResource AccentText}" Typography.NumeralAlignment="Tabular"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <Border Style="{StaticResource Divider}"/>
+                                <StackPanel Margin="{DynamicResource CardPadding}">
+                                    <TextBlock x:Name="StretchTitle" Text="Режим растяжения" Style="{StaticResource ItemTitle}"/>
+                                    <TextBlock x:Name="StretchDescription" Style="{StaticResource Hint}"
+                                               Text="Изменяет разрешение и частоту только на основном экране."/>
+                                    <DockPanel Margin="0,12,0,0">
+                                        <Button x:Name="StretchButton" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right"
+                                                Margin="12,0,0,0" Content="Применить" Click="StretchButton_Click"/>
+                                        <ComboBox x:Name="StretchResolutionComboBox" DisplayMemberPath="DisplayName"
+                                                  AutomationProperties.Name="Игровое разрешение и частота"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="DisplayNote" Style="{StaticResource Hint}" Margin="0,12,0,0"
+                                               Foreground="{DynamicResource WarningBrush}"
+                                               Text="Экран может погаснуть на несколько секунд. Иногда нужна перезагрузка Windows."/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <Border x:Name="NoResults" Style="{StaticResource CardStyle}" Margin="0,20,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Сбросить фильтры" Click="ResetFilters_Click"/>
+                            <TextBlock Style="{StaticResource ItemTitle}" Text="Твики не найдены" VerticalAlignment="Center"/>
+                        </DockPanel>
                     </Border>
-
-
-                    <TextBlock
-                        Text="DNS-пресет"
-                        FontSize="13"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,7"/>
-
-
-                    <ComboBox
-                        x:Name="DnsPresetComboBox"
-                        Height="42"
-                        Margin="0,0,0,10"
-                        DisplayMemberPath="DisplayName"/>
-
-
-                    <TextBlock
-                        Text="Выбери готовый DNS-сервер для выбранного адаптера."
-                        FontSize="12"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        Margin="0,0,0,12"/>
-
-
-                    <Button
-                        x:Name="ApplyDnsButton"
-                        Content="Применить DNS"
-                        Width="160"
-                        Height="42"
-                        HorizontalAlignment="Left"
-                        Margin="0,0,0,22"
-                        Click="ApplyDnsButton_Click"/>
-
-
-                    <WrapPanel>
-
-                        <Button
-                            Content="🧹 Очистить DNS"
-                            Width="150"
-                            Height="42"
-                            Margin="0,0,10,10"
-                            Click="FlushDnsButton_Click"/>
-
-                        <Button
-                            Content="🔄 Сбросить Winsock"
-                            Width="170"
-                            Height="42"
-                            Margin="0,0,10,10"
-                            Click="ResetWinsockButton_Click"/>
-
-                        <Button
-                            Content="🔄 Сбросить TCP/IP"
-                            Width="170"
-                            Height="42"
-                            Margin="0,0,10,10"
-                            Click="ResetTcpIpButton_Click"/>
-
-                        <Button
-                            Content="↻ Обновить"
-                            Width="120"
-                            Height="42"
-                            Margin="0,0,10,10"
-                            Click="RefreshNetworkButton_Click"/>
-
-                    </WrapPanel>
-
                 </StackPanel>
-
-            </Border>
-
+            </ScrollViewer>
+            <ScrollViewer x:Name="NetworkView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Click="RefreshNetworkButton_Click"
+                                x:Name="RefreshNetworkButton" ToolTip="Обновить список адаптеров и DNS">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE72C;" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="Обновить"/>
+                            </StackPanel>
+                        </Button>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource PageTitle}" Text="Сеть"/>
+                            <TextBlock Text="Подключения, DNS и сетевые компоненты Windows" Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource CardStyle}" Margin="0,20,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource ItemTitle}" Text="Скорость сети"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Все активные адаптеры"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" MinWidth="144" Margin="0,0,24,0">
+                                <TextBlock Style="{StaticResource Caption}" Text="Приём"/>
+                                <TextBlock x:Name="Download" Text="—" FontSize="19" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentText}" Typography.NumeralAlignment="Tabular"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" MinWidth="144">
+                                <TextBlock Style="{StaticResource Caption}" Text="Передача"/>
+                                <TextBlock x:Name="Upload" Text="—" FontSize="19" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource InfoBrush}" Typography.NumeralAlignment="Tabular"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,20,0,8">
+                        <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE968;"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Подключение"/>
+                    </StackPanel>
+                    <Border Style="{StaticResource CardStyle}" Padding="0" x:Name="ConnectionPanel">
+                        <StackPanel>
+                            <StackPanel Margin="{DynamicResource CardPadding}">
+                                <DockPanel Margin="0,0,0,10">
+                                    <TextBlock x:Name="NetworkAdapterStatusText" DockPanel.Dock="Right" Text="Поиск адаптеров…"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource InfoBrush}" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource ItemTitle}" Text="Сетевой адаптер"/>
+                                </DockPanel>
+                                <DockPanel>
+                                    <Button x:Name="NetworkAdapterToggleButton" Content="Отключить адаптер" DockPanel.Dock="Right"
+                                            IsEnabled="False" Margin="12,0,0,0" Click="NetworkAdapterToggleButton_Click"/>
+                                    <ComboBox x:Name="NetworkAdapterComboBox" DisplayMemberPath="Name" AutomationProperties.Name="Сетевой адаптер"
+                                              SelectionChanged="NetworkAdapterComboBox_SelectionChanged"/>
+                                </DockPanel>
+                                <TextBlock x:Name="AdapterDescription" Style="{StaticResource Hint}"/>
+                            </StackPanel>
+                            <Border Style="{StaticResource Divider}"/>
+                            <StackPanel Margin="{DynamicResource CardPadding}">
+                                <TextBlock Text="DNS-серверы" Style="{StaticResource ItemTitle}"/>
+                                <TextBlock x:Name="CurrentDnsText" Text="—" Style="{StaticResource Hint}"/>
+                                <DockPanel Margin="0,12,0,0">
+                                    <Button x:Name="ApplyDnsButton" Content="Применить DNS" Style="{StaticResource PrimaryButton}"
+                                            IsEnabled="False" DockPanel.Dock="Right" Margin="12,0,0,0" Click="ApplyDnsButton_Click"/>
+                                    <ComboBox x:Name="DnsPresetComboBox" DisplayMemberPath="DisplayName" AutomationProperties.Name="Новый DNS"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,20,0,8">
+                        <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE90F;"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Сетевые инструменты"/>
+                    </StackPanel>
+                    <Border Style="{StaticResource CardStyle}" Padding="0">
+                        <StackPanel>
+                            <DockPanel Margin="{DynamicResource CardPadding}">
+                                <Button DockPanel.Dock="Right" Content="Очистить кэш" VerticalAlignment="Center"
+                                        Margin="12,0,0,0" Click="FlushDnsButton_Click"/>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource ItemTitle}" Text="Кэш DNS"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Удаляет сохранённые ответы DNS для всех подключений."/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Style="{StaticResource Divider}"/>
+                            <DockPanel Margin="{DynamicResource CardPadding}">
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <Button Content="Сбросить Winsock" Click="ResetWinsockButton_Click" Margin="0,0,8,0"/>
+                                    <Button Content="Сбросить TCP/IP" Click="ResetTcpIpButton_Click"/>
+                                </WrapPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource ItemTitle}" Text="Сброс параметров"/>
+                                    <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource WarningBrush}"
+                                               Text="Возможна потеря подключения. Может потребоваться перезагрузка."/>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
         </Grid>
-
-    </ScrollViewer>
-
+    </DockPanel>
 </Page>

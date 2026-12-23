@@ -4,22 +4,19 @@ using System.Text.Json;
 
 namespace WinTweaker.Services
 {
-    public class OverlayOptions
-    {
-        public bool Cpu { get; set; } = true;
-        public bool Gpu { get; set; } = true;
-        public bool Ram { get; set; } = true;
-        public bool Download { get; set; } = true;
-        public bool Upload { get; set; } = true;
-        public bool RamInGb { get; set; }
-    }
-
     public class AppSettings
     {
         public OverlayOptions Overlay { get; set; } = new();
         // =========================================================
         // INTERFACE
         // =========================================================
+
+        public string ThemeMode { get; set; } = "Dark";
+        public string AccentSource { get; set; } = "Default";
+        public bool Compact { get; set; }
+        public bool Animations { get; set; } = true;
+        public bool NavigationCollapsed { get; set; }
+        internal AppSettings Copy() => (AppSettings)MemberwiseClone();
 
         public bool DarkTheme { get; set; } = true;
 
@@ -100,13 +97,8 @@ namespace WinTweaker.Services
                     File.ReadAllText(
                         SettingsFile);
 
-                AppSettings? loaded =
-                    JsonSerializer.Deserialize<AppSettings>(
-                        json);
-
-                Current =
-                    loaded
-                    ?? new AppSettings();
+                using var doc = JsonDocument.Parse(json);
+                Current = Parse(doc.RootElement, false);
             }
             catch
             {
@@ -150,20 +142,40 @@ namespace WinTweaker.Services
             if (root.ValueKind != JsonValueKind.Object)
                 throw new InvalidDataException("Ожидалась копия настроек WinTweaker.");
 
-            var expected = JsonSerializer.SerializeToElement(new AppSettings())
-                .EnumerateObject().Select(property => property.Name).ToHashSet();
-            foreach (var property in root.EnumerateObject())
-                if (!expected.Remove(property.Name))
-                    throw new InvalidDataException($"Неизвестный или повторяющийся параметр: {property.Name}.");
-            expected.Remove(nameof(AppSettings.Overlay)); // Older backups predate overlay preferences.
-            if (expected.Count != 0)
-                throw new InvalidDataException("В копии отсутствуют обязательные параметры.");
+            return Parse(root, true);
+        }
 
-            var settings = root.Deserialize<AppSettings>()!;
-            if (settings.AccentColor is not ("Blue" or "Purple" or "Green" or "Orange" or "Red") ||
-                !double.IsFinite(settings.UiScale) || settings.UiScale <= 0)
-                throw new InvalidDataException("Недопустимый цвет акцента или масштаб.");
-            return settings;
+        private static AppSettings Parse(JsonElement root, bool backup)
+        {
+            if (backup)
+            {
+                var expected = JsonSerializer.SerializeToElement(new AppSettings())
+                    .EnumerateObject().Select(p => p.Name).ToHashSet();
+                foreach (var property in root.EnumerateObject())
+                    if (!expected.Remove(property.Name))
+                        throw new InvalidDataException($"Неизвестный или повторяющийся параметр: {property.Name}.");
+                expected.ExceptWith(["Overlay", "ThemeMode", "AccentSource", "Compact", "Animations", "NavigationCollapsed"]);
+                if (expected.Count != 0) throw new InvalidDataException("Неполная копия настроек.");
+            }
+            var value = root.Deserialize<AppSettings>() ?? throw new InvalidDataException();
+            if (value.AccentColor is not ("Blue" or "Purple" or "Green" or "Orange" or "Red") &&
+                !OverlayOptions.IsColor(value.AccentColor))
+            {
+                if (backup) throw new InvalidDataException("Недопустимый цвет.");
+                value.AccentColor = "Blue";
+            }
+            if (!double.IsFinite(value.UiScale) || value.UiScale <= 0)
+            {
+                if (backup) throw new InvalidDataException("Недопустимый масштаб.");
+                value.UiScale = 1;
+            }
+            if (!root.TryGetProperty("ThemeMode", out _) || value.ThemeMode is not ("Dark" or "Light" or "System"))
+                value.ThemeMode = value.DarkTheme ? "Dark" : "Light";
+            if (!root.TryGetProperty("AccentSource", out _))
+                value.AccentSource = root.TryGetProperty("AccentColor", out _) ? "Custom" : "Default";
+            if (value.AccentSource is not ("Custom" or "Default" or "System")) value.AccentSource = "Default";
+            (value.Overlay ??= new()).Normalize();
+            return value;
         }
 
         public static void ApplyBackup(AppSettings settings)

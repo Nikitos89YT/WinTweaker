@@ -24,17 +24,61 @@ namespace WinTweaker.Pages
             InitializeComponent();
 
             Loaded += TweaksPage_Loaded;
+            Search.TextChanged += (_, _) => ApplyFilters();
+            Category.SelectionChanged += (_, _) => ApplyFilters();
+            Unloaded += (_, _) => LiveMetrics.Unsubscribe(UpdateTraffic);
         }
 
-        private void TweaksPage_Loaded(
+        private void ApplyFilters()
+        {
+            string query = Search.Text.Trim();
+            bool Match(params TextBlock[] labels) => labels.Any(label =>
+                label.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+            bool games = Category.SelectedIndex != 2 && Match(GameCategory, GameTitle, GameDescription);
+            bool display = Category.SelectedIndex != 1 && Match(DisplayCategory, MonitorTitle, StretchTitle, StretchDescription);
+            GameSection.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
+            DisplaySection.Visibility = display ? Visibility.Visible : Visibility.Collapsed;
+            NoResults.Visibility = games || display ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void ResetFilters_Click(object sender, RoutedEventArgs e)
+        {
+            Search.Clear();
+            Category.SelectedIndex = 0;
+        }
+
+        public void ShowNetwork()
+        {
+            TweaksView.Visibility = Visibility.Collapsed;
+            NetworkView.Visibility = Visibility.Visible;
+
+            if (IsLoaded) LiveMetrics.Subscribe(UpdateTraffic);
+        }
+
+        public void ShowTweaks()
+        {
+            NetworkView.Visibility = Visibility.Collapsed;
+            TweaksView.Visibility = Visibility.Visible;
+
+            LiveMetrics.Unsubscribe(UpdateTraffic);
+        }
+
+        private void UpdateTraffic(Metrics sample)
+        {
+            Download.Text = sample.Down is double down ? $"{down:F1} Мбит/с" : "—";
+            Upload.Text = sample.Up is double up ? $"{up:F1} Мбит/с" : "—";
+        }
+
+        private async void TweaksPage_Loaded(
             object sender,
             RoutedEventArgs e)
         {
+            if (NetworkView.Visibility == Visibility.Visible) LiveMetrics.Subscribe(UpdateTraffic);
             UpdateGameMode();
             UpdateDisplayInfo();
             LoadDisplayModes();
 
-            LoadNetworkAdapters();
+            if (RefreshNetworkButton.IsEnabled) await LoadNetworkAdapters();
             LoadDnsPresets();
             UpdateDnsInfo();
         }
@@ -47,21 +91,24 @@ namespace WinTweaker.Pages
         {
             bool? status = GameModeService.GetStatus();
 
+            GameModeButton.Visibility = status.HasValue ? Visibility.Collapsed : Visibility.Visible;
+            GameModeSwitch.Visibility = status.HasValue ? Visibility.Visible : Visibility.Collapsed;
+            GameModeSwitch.IsChecked = status == true;
             if (status == true)
             {
-                GameModeStatusText.Text = "🟢 Включено";
+                GameModeStatusText.Text = "Включено";
                 GameModeStatusText.Foreground = GreenBrush;
                 GameModeButton.Content = "Выключить";
             }
             else if (status == false)
             {
-                GameModeStatusText.Text = "🔴 Выключено";
-                GameModeStatusText.Foreground = RedBrush;
+                GameModeStatusText.Text = "Выключено";
+                GameModeStatusText.Foreground = GrayBrush;
                 GameModeButton.Content = "Включить";
             }
             else
             {
-                GameModeStatusText.Text = "⚪ Неизвестно";
+                GameModeStatusText.Text = "Неизвестно";
                 GameModeStatusText.Foreground = GrayBrush;
                 GameModeButton.Content = "Переключить";
             }
@@ -86,7 +133,7 @@ namespace WinTweaker.Pages
             object sender,
             RoutedEventArgs e)
         {
-            if (!await PrepareTweakAsync()) return;
+            if (!await PrepareTweakAsync()) { UpdateGameMode(); return; }
             bool? status = GameModeService.GetStatus();
 
             try
@@ -243,13 +290,17 @@ namespace WinTweaker.Pages
         // NETWORK ADAPTER
         // =========================================================
 
-        private void LoadNetworkAdapters(
+        private async Task LoadNetworkAdapters(
             string? selectedAdapterName = null)
         {
             NetworkAdapterComboBox.Items.Clear();
 
-            var adapters =
-                NetworkService.GetAdapters();
+            NetworkAdapterStatusText.Text = "Поиск адаптеров…";
+            RefreshNetworkButton.IsEnabled = false;
+            List<NetworkAdapterInfo> adapters;
+            try { adapters = await Task.Run(NetworkService.GetAdapters); }
+            catch (Exception ex) { NetworkAdapterStatusText.Text = ex.Message; return; }
+            finally { RefreshNetworkButton.IsEnabled = true; }
 
             foreach (var adapter in adapters)
             {
@@ -283,6 +334,9 @@ namespace WinTweaker.Pages
 
         private void UpdateNetworkAdapterInfo()
         {
+            var selected = NetworkAdapterComboBox.SelectedItem as NetworkAdapterInfo;
+            AdapterDescription.Text = selected?.Description ?? "";
+            NetworkAdapterToggleButton.IsEnabled = ApplyDnsButton.IsEnabled = selected != null;
             if (NetworkAdapterComboBox.SelectedItem
                 is not NetworkAdapterInfo adapter)
             {
@@ -301,7 +355,7 @@ namespace WinTweaker.Pages
             if (adapter.IsEnabled)
             {
                 NetworkAdapterStatusText.Text =
-                    $"🟢 {adapter.Name} — включён";
+                    $"{adapter.Name} — включён";
 
                 NetworkAdapterStatusText.Foreground =
                     GreenBrush;
@@ -312,7 +366,7 @@ namespace WinTweaker.Pages
             else
             {
                 NetworkAdapterStatusText.Text =
-                    $"🔴 {adapter.Name} — отключён";
+                    $"{adapter.Name} — отключён";
 
                 NetworkAdapterStatusText.Foreground =
                     RedBrush;
@@ -352,20 +406,9 @@ namespace WinTweaker.Pages
             if (adapter.IsEnabled && AppDialogs.Show("Отключить выбранный сетевой адаптер?", "Сеть", MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!await PrepareTweakAsync()) return;
-            bool success;
-
-            if (adapter.IsEnabled)
-            {
-                success =
-                    NetworkService.DisableAdapter(
-                        selectedAdapterName);
-            }
-            else
-            {
-                success =
-                    NetworkService.EnableAdapter(
-                        selectedAdapterName);
-            }
+            bool success = await NetworkOperation(() => adapter.IsEnabled
+                ? NetworkService.DisableAdapter(selectedAdapterName)
+                : NetworkService.EnableAdapter(selectedAdapterName));
 
             if (!success)
             {
@@ -380,13 +423,18 @@ namespace WinTweaker.Pages
                 return;
             }
 
-            LoadNetworkAdapters(
+            await LoadNetworkAdapters(
                 selectedAdapterName);
 
             var updatedAdapter =
                 NetworkAdapterComboBox.SelectedItem
                     as NetworkAdapterInfo;
 
+            if (updatedAdapter?.Name != selectedAdapterName || updatedAdapter.IsEnabled == adapter.IsEnabled)
+            {
+                AppDialogs.Show("Не удалось подтвердить изменение состояния. Обновите список.", "Сеть", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             if (updatedAdapter != null)
             {
                 AppDialogs.Show(
@@ -453,9 +501,7 @@ namespace WinTweaker.Pages
 
             if (!await PrepareTweakAsync()) return;
             bool success =
-                NetworkService.SetDnsPreset(
-                    adapter.Name,
-                    preset);
+                await NetworkOperation(() => NetworkService.SetDnsPreset(adapter.Name, preset));
 
             if (!success)
             {
@@ -478,12 +524,22 @@ namespace WinTweaker.Pages
                 MessageBoxImage.Information);
         }
 
-        private void FlushDnsButton_Click(
+        private async Task<bool> NetworkOperation(Func<bool> operation)
+        {
+            IsEnabled = false;
+            OperationStatus.Text = "Выполняется сетевая операция…";
+            OperationStatus.Visibility = Visibility.Visible;
+            try { return await Task.Run(operation); }
+            catch (Exception ex) { AppDialogs.Show(ex.Message,"Сеть",MessageBoxButton.OK,MessageBoxImage.Error); return false; }
+            finally { IsEnabled = true; OperationStatus.Visibility = Visibility.Collapsed; }
+        }
+
+        private async void FlushDnsButton_Click(
             object sender,
             RoutedEventArgs e)
         {
             bool result =
-                NetworkService.FlushDns();
+                await NetworkOperation(NetworkService.FlushDns);
 
             AppDialogs.Show(
                 result
@@ -506,7 +562,7 @@ namespace WinTweaker.Pages
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!await PrepareTweakAsync()) return;
             bool result =
-                NetworkService.ResetWinsock();
+                await NetworkOperation(NetworkService.ResetWinsock);
 
             AppDialogs.Show(
                 result
@@ -527,7 +583,7 @@ namespace WinTweaker.Pages
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!await PrepareTweakAsync()) return;
             bool result =
-                NetworkService.ResetTcpIp();
+                await NetworkOperation(NetworkService.ResetTcpIp);
 
             AppDialogs.Show(
                 result
@@ -546,7 +602,7 @@ namespace WinTweaker.Pages
                 NetworkService.GetCurrentDns((NetworkAdapterComboBox.SelectedItem as NetworkAdapterInfo)?.Name);
         }
 
-        private void RefreshNetworkButton_Click(
+        private async void RefreshNetworkButton_Click(
             object sender,
             RoutedEventArgs e)
         {
@@ -554,7 +610,7 @@ namespace WinTweaker.Pages
                 (NetworkAdapterComboBox.SelectedItem
                     as NetworkAdapterInfo)?.Name;
 
-            LoadNetworkAdapters(
+            await LoadNetworkAdapters(
                 selectedAdapterName);
 
             UpdateDnsInfo();

@@ -17,14 +17,31 @@ public partial class RestoreCenterPage : Page
     {
         UndoGameModeButton.IsEnabled = GameModeService.HasUndo();
         UndoDisplayButton.IsEnabled = DisplayService.HasSavedOriginalMode();
+        GameStatus.Text = UndoGameModeButton.IsEnabled
+            ? "Можно отменить последнее изменение даже после перезапуска."
+            : "Нет сохранённого изменения.";
+        DisplayStatus.Text = UndoDisplayButton.IsEnabled
+            ? "Исходное разрешение доступно до закрытия WinTweaker."
+            : "В этом сеансе исходное разрешение не сохранено.";
     }
 
     private async void CreatePoint_Click(object sender, RoutedEventArgs e)
     {
         CreatePointButton.IsEnabled = false;
+        PointStatus.Visibility = Visibility.Visible;
+        PointStatus.SetResourceReference(ForegroundProperty, "InfoBrush");
         PointStatus.Text = "Windows создаёт и проверяет точку восстановления…";
-        try { PointStatus.Text = await RestorePointService.CreateAsync(); }
-        catch (Exception ex) { PointStatus.Text = $"Не удалось запросить создание точки: {ex.Message}"; }
+        try
+        {
+            PointStatus.Text = await RestorePointService.CreateAsync();
+            PointStatus.SetResourceReference(ForegroundProperty,
+                PointStatus.Text == RestorePointService.Created ? "SuccessBrush" : "WarningBrush");
+        }
+        catch (Exception ex)
+        {
+            PointStatus.SetResourceReference(ForegroundProperty, "DangerBrush");
+            PointStatus.Text = $"Не удалось запросить создание точки: {ex.Message}";
+        }
         finally { CreatePointButton.IsEnabled = true; }
     }
 
@@ -82,6 +99,6 @@ public partial class RestoreCenterPage : Page
         AppDialogs.Show(Window.GetWindow(this), message, "WinTweaker", MessageBoxButton.OK, icon);
 
     private bool Confirm(string message) =>
-        AppDialogs.Show(Window.GetWindow(this), message, "WinTweaker", MessageBoxButton.YesNo,
-            MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        AppDialogs.Show(Window.GetWindow(this), message, "WinTweaker", MessageBoxButton.OKCancel,
+            MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 }

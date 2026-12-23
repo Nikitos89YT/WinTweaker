@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using WinTweaker.Services;
-using ChartPath = System.Windows.Shapes.Path;
+
 
 namespace WinTweaker;
 
@@ -17,7 +17,7 @@ public partial class LiveMonitorWindow : Window
     internal static event Action? LockChanged;
     internal static bool IsLocked => _open is { _lockStyles: not 0 };
     private int _lockStyles;
-    private readonly List<MetricRow> _rows;
+    internal static bool Capturing => _open?._fps == true;
     private PresentMonCapture? _capture;
     private ProcessFrameCounter? _frameCounter;
     private bool _graphs, _fps;
@@ -26,13 +26,8 @@ public partial class LiveMonitorWindow : Window
     private LiveMonitorWindow()
     {
         InitializeComponent();
-        _rows = new()
-        {
-            new("CPU", "%", 100), new("GPU", "%", 100), new("RAM", "%", 100),
-            new("Сеть ↓", " Мбит/с"), new("Сеть ↑", " Мбит/с"), new("Кадры", " FPS")
-        };
-        foreach (var row in _rows) Rows.Children.Add(row.Panel);
-        _rows[5].Panel.Visibility = Visibility.Collapsed;
+        View.SurfaceHost = Surface;
+        SizeChanged+=(_,_)=>Position();
         FpsStatus.Visibility = Visibility.Collapsed;
         ApplyMetricVisibility();
     }
@@ -41,18 +36,39 @@ public partial class LiveMonitorWindow : Window
 
     private void ApplyMetricVisibility()
     {
-        bool[] visible = [Options.Cpu, Options.Gpu, Options.Ram, Options.Download, Options.Upload];
-        for (int i = 0; i < visible.Length; i++)
-            _rows[i].Panel.Visibility = visible[i] ? Visibility.Visible : Visibility.Collapsed;
+        View.Refresh();
+        DragTitle.Foreground = FpsStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Options.Ink));
+        _graphs=Options.Graphs;
+        GraphButton.ToolTip=_graphs?"Скрыть графики":"Показать графики";
+        GraphButton.Tag=_graphs?"Active":null;
+    }
+
+    internal static void Refresh()
+    {
+        _open?.ApplyMetricVisibility();
+        _open?.Position();
+    }
+
+    private void Position()
+    {
+        if(!IsLoaded)return;
+        var area=SystemParameters.WorkArea;
+        if(Options.Position=="Custom"){
+            Left=Math.Clamp(Options.X,SystemParameters.VirtualScreenLeft,Math.Max(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth-ActualWidth));
+            Top=Math.Clamp(Options.Y,SystemParameters.VirtualScreenTop,Math.Max(SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenTop+SystemParameters.VirtualScreenHeight-ActualHeight));
+            return;
+        }
+        Left=Options.Position.EndsWith("Right")?Math.Max(area.Left,area.Right-ActualWidth-16):area.Left+16;
+        Top=Options.Position.StartsWith("Bottom")?Math.Max(area.Top,area.Bottom-ActualHeight-16):area.Top+16;
     }
 
     private void Metrics_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = MetricsButton,
+        var menu = new ContextMenu { Style = (Style)Resources["MetricsMenu"], PlacementTarget = MetricsButton,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         void Option(string title, bool enabled, Action<bool> set)
         {
-            var item = new MenuItem { Header = title, IsCheckable = true, IsChecked = enabled, StaysOpenOnClick = true };
+            var item = new MenuItem { Style = (Style)Resources["MetricsOption"], Header = title, IsCheckable = true, IsChecked = enabled, StaysOpenOnClick = true };
             item.Click += (_, _) =>
             {
                 set(item.IsChecked);
@@ -67,7 +83,7 @@ public partial class LiveMonitorWindow : Window
         Option("Оперативная память", Options.Ram, value => Options.Ram = value);
         Option("Сеть ↓ (приём)", Options.Download, value => Options.Download = value);
         Option("Сеть ↑ (передача)", Options.Upload, value => Options.Upload = value);
-        menu.Items.Add(new Separator());
+        menu.Items.Add(new Separator { Style = (Style)Resources["MetricsDivider"] });
         Option("Память в ГБ (занято / всего)", Options.RamInGb, value => Options.RamInGb = value);
         menu.IsOpen = true;
     }
@@ -78,15 +94,15 @@ public partial class LiveMonitorWindow : Window
         var window = new LiveMonitorWindow();
         window.Show();
         _open = window;
-        Rect area = SystemParameters.WorkArea;
-        window.Left = Math.Max(area.Left, area.Right - window.ActualWidth - 16);
-        window.Top = area.Top + 16;
+        window.Position();
+        LiveMetrics.ReadFps=window.ReadFps;
         LiveMetrics.Subscribe(window.UpdateMetrics);
     }
 
     protected override void OnClosed(EventArgs e)
     {
         UnlockPopup.IsOpen = false;
+        LiveMetrics.ReadFps=null;
         LiveMetrics.Unsubscribe(UpdateMetrics);
         StopCapture();
         if (_open == this)
@@ -99,14 +115,12 @@ public partial class LiveMonitorWindow : Window
 
     private void UpdateMetrics(Metrics sample)
     {
-        _rows[0].Add(sample.Cpu);
-        _rows[1].Add(sample.Gpu);
-        string? ramText = Options.RamInGb && sample.Ram is double percent && sample.TotalRamGb is double total
-            ? $"{percent * total / 100:F1} ГБ / {total:0.#} ГБ" : null;
-        _rows[2].Add(sample.Ram, ramText);
-        _rows[3].Add(sample.Down);
-        _rows[4].Add(sample.Up);
-        if (!_fps) return;
+        if (_fps && sample.Fps is not null) FpsStatus.Text=_gameTitle;
+    }
+
+    private double? ReadFps()
+    {
+        if (!_fps) return null;
         var fps = _frameCounter?.TakeFps();
         if (_capture is { Exited: true } && _frameCounter is { HasFrames: true, IsRunning: true })
         {
@@ -118,16 +132,16 @@ public partial class LiveMonitorWindow : Window
             FpsStatus.Text = _capture?.ExitMessage ?? "Игра закрыта.";
             StopCapture();
             _fps = false;
-            _rows[5].Reset();
-            _rows[5].Panel.Visibility = Visibility.Collapsed;
+            View.Refresh();
             FpsButton.Tag = null;
             FpsButton.ToolTip = "Включить измерение FPS";
-            return;
+            return null;
         }
         var presentMonFps = _capture?.TakeFps();
         fps ??= presentMonFps;
-        _rows[5].Add(fps);
+
         FpsStatus.Text = fps is not null ? _gameTitle : $"{_gameTitle} — ожидание новых кадров.";
+        return fps;
     }
 
     private void Graphs_Click(object sender, RoutedEventArgs e)
@@ -135,7 +149,9 @@ public partial class LiveMonitorWindow : Window
         _graphs = !_graphs;
         GraphButton.Tag = _graphs ? "Active" : null;
         GraphButton.ToolTip = _graphs ? "Скрыть графики" : "Показать графики";
-        foreach (var row in _rows) row.ShowGraph(_graphs);
+        Options.Graphs=_graphs;
+        View.Refresh();
+        ((MainWindow)Application.Current.MainWindow).ScheduleSave();
     }
 
     private void Fps_Click(object sender, RoutedEventArgs e)
@@ -144,8 +160,7 @@ public partial class LiveMonitorWindow : Window
         {
             StopCapture();
             _fps = false;
-            _rows[5].Reset();
-            _rows[5].Panel.Visibility = Visibility.Collapsed;
+            View.Refresh();
             FpsStatus.Visibility = Visibility.Collapsed;
             FpsButton.Tag = null;
             FpsButton.ToolTip = "Включить измерение FPS";
@@ -165,6 +180,8 @@ public partial class LiveMonitorWindow : Window
         if (games.Length > 0) list.SelectedIndex = 0;
         var dialog = new Window { Owner = this, Title = "Игра для замера FPS", Width = 460, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize };
+        dialog.SetResourceReference(BackgroundProperty,"ThemeWindow");
+        dialog.SetResourceReference(ForegroundProperty,"ThemeText");
         var content = new StackPanel { Margin = new Thickness(16) };
         content.Children.Add(new TextBlock { Text = games.Length > 0 ? "Выберите уже запущенную игру." : "Откройте игру и попробуйте снова.", Margin = new Thickness(0,0,0,8) });
         content.Children.Add(list);
@@ -191,7 +208,7 @@ public partial class LiveMonitorWindow : Window
             return;
         }
         _fps = true;
-        _rows[5].Panel.Visibility = Visibility.Visible;
+        View.Refresh();
         FpsStatus.Visibility = Visibility.Visible;
         FpsButton.Tag = "Active";
         FpsButton.ToolTip = "Выключить измерение FPS";
@@ -199,6 +216,7 @@ public partial class LiveMonitorWindow : Window
 
     private void StopCapture()
     {
+        LiveMetrics.ClearFps();
         _capture?.Dispose();
         _capture = null;
         _frameCounter?.Dispose();
@@ -207,7 +225,10 @@ public partial class LiveMonitorWindow : Window
 
     private void Drag_Header(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        DragMove();
+        Options.Position="Custom"; Options.X=(int)Left; Options.Y=(int)Top;
+        ((MainWindow)Application.Current.MainWindow).ScheduleSave();
     }
 
     private void Lock_Click(object sender, RoutedEventArgs e)
@@ -219,8 +240,11 @@ public partial class LiveMonitorWindow : Window
         var added = (transparent | noActivate) & ~style;
         if (!TrySetStyle(handle, style | added)) return;
         _lockStyles = added;
-        LockedHint.Visibility = Visibility.Visible;
+        Toolbar.Visibility=Visibility.Collapsed;
         // The popup has its own HWND, so only the padlock receives mouse clicks.
+        UnlockPopup.PlacementTarget=View;
+        UnlockPopup.HorizontalOffset=Math.Max(0, View.ActualWidth-28);
+        UnlockPopup.VerticalOffset=View.ActualHeight;
         UnlockPopup.IsOpen = true;
         LockChanged?.Invoke();
     }
@@ -234,7 +258,7 @@ public partial class LiveMonitorWindow : Window
         if (!TrySetStyle(handle, GetWindowLong(handle, -20) & ~window._lockStyles)) return;
         window._lockStyles = 0;
         window.UnlockPopup.IsOpen = false;
-        window.LockedHint.Visibility = Visibility.Collapsed;
+        window.Toolbar.Visibility=Visibility.Visible;
         LockChanged?.Invoke();
     }
 
@@ -258,64 +282,5 @@ public partial class LiveMonitorWindow : Window
         public string Label => $"{Title} ({Id})";
     }
 
-    private sealed class MetricRow
-    {
-        private readonly Queue<(long At, double? Value)> _values = new();
-        private readonly TextBlock _value;
-        private readonly ChartPath _chart;
-        private readonly string _unit;
-        private readonly double? _ceiling;
-        public StackPanel Panel { get; } = new() { Margin = new Thickness(0, 3, 0, 3) };
-
-        public MetricRow(string title, string unit, double? ceiling = null)
-        {
-            _unit = unit;
-            _ceiling = ceiling;
-            var header = new DockPanel();
-            var ink = new SolidColorBrush(Color.FromRgb(241,242,247));
-            _value = new TextBlock { Text = "—", Foreground = ink, FontWeight = FontWeights.SemiBold };
-            DockPanel.SetDock(_value, Dock.Right);
-            header.Children.Add(_value);
-            header.Children.Add(new TextBlock { Text = title, Foreground = ink });
-            Panel.Children.Add(header);
-            _chart = new ChartPath { Stroke = new SolidColorBrush(Color.FromRgb(185,163,245)), StrokeThickness = 2,
-                Width = 280, Height = 25, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed,
-                ClipToBounds = true, Margin = new Thickness(0,3,0,1) };
-            Panel.Children.Add(_chart);
-        }
-
-        public void Add(double? value, string? display = null)
-        {
-            var now = Stopwatch.GetTimestamp();
-            _values.Enqueue((now, value));
-            while (_values.TryPeek(out var head) && Stopwatch.GetElapsedTime(head.At, now).TotalSeconds > 60) _values.Dequeue();
-            _value.Text = display ?? (value is double n ? $"{n.ToString(_unit.Contains("бит") ? "F1" : "F0")}{_unit}" : "—");
-            if (_chart.Visibility == Visibility.Visible) Draw();
-        }
-
-        public void Reset() { _values.Clear(); _value.Text = "—"; _chart.Data = null; }
-        public void ShowGraph(bool show) { _chart.Visibility = show ? Visibility.Visible : Visibility.Collapsed; if (show) Draw(); }
-
-        private void Draw()
-        {
-            var latest = Stopwatch.GetTimestamp();
-            double max = _ceiling ?? Math.Max(1, _values.Select(x => x.Value ?? 0).DefaultIfEmpty().Max());
-            var geometry = new StreamGeometry();
-            using (var ctx = geometry.Open())
-            {
-                bool connected = false;
-                foreach (var (at, value) in _values)
-                {
-                    if (value is not double n) { connected = false; continue; }
-                    var point = new Point(1 + 278 * Math.Clamp(1 - Stopwatch.GetElapsedTime(at, latest).TotalSeconds / 60, 0, 1), 24 - 23 * Math.Clamp(n / max, 0, 1));
-                    if (connected) ctx.LineTo(point, true, false);
-                    else ctx.BeginFigure(point, false, false);
-                    connected = true;
-                }
-            }
-            geometry.Freeze();
-            _chart.Data = geometry;
-            _chart.ToolTip = $"Последние 60 с · шкала 0–{max:0.#}{_unit}";
-        }
-    }
 }
+

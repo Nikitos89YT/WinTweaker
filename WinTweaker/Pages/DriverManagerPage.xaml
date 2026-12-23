@@ -9,7 +9,7 @@
         </Grid.RowDefinitions>
         <StackPanel>
             <Button Content="‹ Инструменты" HorizontalAlignment="Left" Padding="12,8" Click="BackToToolsButton_Click"/>
-            <TextBlock Text="Драйверы и устройства" Foreground="{DynamicResource ThemeText}" FontSize="30" FontWeight="Bold" Margin="0,12,0,16"/>
+            <TextBlock Text="Драйверы и устройства" Foreground="{DynamicResource ThemeText}" FontSize="28" FontWeight="SemiBold" Margin="0,12,0,16"/>
         </StackPanel>
         <WrapPanel Grid.Row="1" Margin="0,0,0,12">
             <Button x:Name="RefreshButton" Content="Обновить" Padding="16,10" Margin="0,0,10,8" Click="RefreshDriversButton_Click"/>

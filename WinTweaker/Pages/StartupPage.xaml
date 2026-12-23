@@ -93,7 +93,7 @@
         <!-- DATAGRID CELL -->
         <!-- ===================================================== -->
 
-        <Style TargetType="DataGridCell">
+        <Style TargetType="DataGridCell"><Setter Property="Padding" Value="6,4"/>
 
             <Setter Property="Background"
                     Value="Transparent"/>
@@ -206,8 +206,8 @@
 
             <TextBlock
                 Text="Автозагрузка"
-                FontSize="30"
-                FontWeight="Bold"
+                FontSize="28"
+                FontWeight="SemiBold"
                 Foreground="{DynamicResource ThemeText}"/>
 
             <TextBlock
@@ -235,67 +235,25 @@
             </Grid.ColumnDefinitions>
 
 
-            <StackPanel
-                Grid.Column="0"
-                Orientation="Horizontal"
-                VerticalAlignment="Center">
-
-                <Border
-                    Background="{DynamicResource ThemeWindow}"
-                    CornerRadius="8"
-                    Padding="10,7"
-                    Margin="0,0,10,0">
-
-                    <TextBlock
-                        Text="🟢 Обычный запуск"
-                        Foreground="#80C878"
-                        FontSize="12"/>
-
-                </Border>
-
-
-                <Border
-                    Background="{DynamicResource ThemeWindow}"
-                    CornerRadius="8"
-                    Padding="10,7"
-                    Margin="0,0,10,0">
-
-                    <TextBlock
-                        Text="🔒 Системная запись"
-                        Foreground="{DynamicResource ThemeMuted}"
-                        FontSize="12"/>
-
-                </Border>
-
-
-                <Border
-                    Background="{DynamicResource ThemeWindow}"
-                    CornerRadius="8"
-                    Padding="10,7">
-
-                    <TextBlock
-                        Text="🟣 При входе"
-                        Foreground="#C090FF"
-                        FontSize="12"/>
-
-                </Border>
-
-            </StackPanel>
-
-
+            <DockPanel Margin="0,0,12,0">
+                <ComboBox DockPanel.Dock="Right" x:Name="StatusFilter" Width="146" SelectedIndex="0" Margin="8,0,0,0">
+                    <ComboBoxItem Content="Все записи"/><ComboBoxItem Content="Включено"/><ComboBoxItem Content="Отключено"/>
+                </ComboBox>
+                <TextBox x:Name="FindEntry" Style="{StaticResource SearchInput}" Tag="Поиск по имени или пути"/>
+            </DockPanel>
             <StackPanel
                 Grid.Column="1"
                 Orientation="Horizontal">
 
                 <Button
-                    Content="↻ Обновить"
+                    Content="Обновить"
                     Width="120"
                     Height="38"
                     Margin="0,0,10,0"
                     Click="RefreshButton_Click"/>
 
                 <Button
-                    Content="📁 Папка автозагрузки"
+                    Content="Папка автозагрузки"
                     Width="175"
                     Height="38"
                     Click="OpenStartupFolderButton_Click"/>
@@ -318,9 +276,15 @@
             Padding="1">
 
             <DataGrid
-                x:Name="StartupDataGrid"
+                x:Name="StartupDataGrid" RowHeight="{DynamicResource ControlHeight}" CanUserSortColumns="True" IsReadOnly="True"
                 SelectionChanged="StartupDataGrid_SelectionChanged">
 
+                <DataGrid.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Копировать команду" Click="CopyCommandButton_Click"/>
+                    <MenuItem Header="Открыть расположение" Click="OpenLocationButton_Click"/>
+                  </ContextMenu>
+                </DataGrid.ContextMenu>
                 <DataGrid.Columns>
 
                     <DataGridTextColumn
@@ -331,13 +295,13 @@
 
                     <DataGridTextColumn
                         Header="Источник"
-                        Binding="{Binding Source}"
+                        Binding="{Binding DisplaySource}"
                         Width="160"
                         MinWidth="120"/>
 
                     <DataGridTextColumn
                         Header="Тип"
-                        Binding="{Binding ItemType}"
+                        Binding="{Binding DisplayType}"
                         Width="150"
                         MinWidth="110"/>
 
@@ -354,7 +318,7 @@
                         MinWidth="180"/>
 
                     <DataGridTextColumn
-                        Header="Статус"
+                        Header="Статус" DisplayIndex="1"
                         Binding="{Binding StatusText}"
                         Width="145"
                         MinWidth="120">
@@ -362,14 +326,12 @@
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource ThemeMuted}"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding StatusText}" Value="🟢 Включено">
-                                        <Setter Property="Foreground" Value="#80C878"/>
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Включено">
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding StatusText}" Value="🟣 При входе">
-                                        <Setter Property="Foreground" Value="#C090FF"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding StatusText}" Value="🟠 Отключено">
-                                        <Setter Property="Foreground" Value="#EDA663"/>
+                                    
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Отключено">
+                                        <Setter Property="Foreground" Value="{DynamicResource NeutralBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -393,7 +355,7 @@
             BorderBrush="{DynamicResource ThemeBorder}"
             BorderThickness="1"
             CornerRadius="10"
-            Padding="18"
+            Padding="{DynamicResource CardPadding}"
             Margin="0,15,0,0">
 
             <Grid>
@@ -477,14 +439,14 @@
                         Click="ToggleStartupButton_Click"/>
 
                     <Button
-                        Content="📋 Копировать команду"
+                        Content="Копировать команду"
                         Width="160"
                         Height="40"
                         Margin="0,0,0,10"
                         Click="CopyCommandButton_Click"/>
 
                     <Button
-                        Content="📂 Открыть расположение"
+                        Content="Открыть расположение"
                         Width="160"
                         Height="40"
                         Click="OpenLocationButton_Click"/>

@@ -1,0 +1,22 @@
+<Page x:Class="WinTweaker.Pages.MonitorPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:WinTweaker.Components" Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="{DynamicResource PagePadding}">
+ <DockPanel><Button DockPanel.Dock="Right" Content="Показать / скрыть оверлей" Style="{StaticResource PrimaryButton}" Click="ShowOverlay_Click"/><Button x:Name="UnlockOverlayButton" DockPanel.Dock="Right" Content="Разблокировать" Click="UnlockOverlay_Click" Margin="0,0,8,0" Visibility="Collapsed"/><TextBlock Text="Мониторинг" Style="{StaticResource PageTitle}"/></DockPanel>
+ <TextBlock Text="Live Monitor   /   Последние 60 секунд" Style="{StaticResource Caption}" Margin="0,6,0,12"/><UniformGrid Columns="3" Margin="-5,8,-5,16"><Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="CPU" Style="{StaticResource Caption}"/>
+  <TextBlock x:Name="CpuUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
+  <c:Sparkline Metric="Cpu" Stroke="{DynamicResource AccentText}" Height="108"/></StackPanel></Border>
+<Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="GPU" Style="{StaticResource Caption}"/>
+  <TextBlock x:Name="GpuUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
+  <c:Sparkline Metric="Gpu" Stroke="{DynamicResource InfoBrush}" Height="108"/></StackPanel></Border>
+<Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="RAM" Style="{StaticResource Caption}"/>
+  <TextBlock x:Name="RamUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
+  <c:Sparkline Metric="Ram" Stroke="{DynamicResource SuccessBrush}" Height="108"/></StackPanel></Border>
+<Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="Приём" Style="{StaticResource Caption}"/>
+  <TextBlock x:Name="DownUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
+  <c:Sparkline Metric="Down" Stroke="{DynamicResource InfoBrush}" Height="108"/></StackPanel></Border>
+<Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="Передача" Style="{StaticResource Caption}"/>
+  <TextBlock x:Name="UpUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
+  <c:Sparkline Metric="Up" Stroke="{DynamicResource AccentText}" Height="108"/></StackPanel></Border>
+<Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="FPS" Style="{StaticResource Caption}"/>
+  <TextBlock x:Name="FpsUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
+  <c:Sparkline Metric="Fps" Stroke="{DynamicResource WarningBrush}" Height="108"/></StackPanel></Border>
+</UniformGrid><TextBlock Text="Для измерения FPS откройте оверлей, нажмите FPS и выберите окно игры. Прочерк означает, что данных пока нет." Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></ScrollViewer></Page>

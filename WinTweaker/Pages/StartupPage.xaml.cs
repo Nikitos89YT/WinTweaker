@@ -17,6 +17,13 @@ namespace WinTweaker.Pages
         {
             InitializeComponent();
 
+            FindEntry.TextChanged += (_,_) => FilterItems();
+            StatusFilter.SelectionChanged += (_,_) => FilterItems();
+            StartupDataGrid.PreviewMouseRightButtonDown += (_,e) => {
+                if (e.OriginalSource is DependencyObject source &&
+                    ItemsControl.ContainerFromElement(StartupDataGrid, source) is DataGridRow row)
+                    StartupDataGrid.SelectedItem = row.Item;
+            };
             Loaded += StartupPage_Loaded;
             StartupDataGrid.ColumnReordered += (_, _) => SaveColumnLayout();
             StartupDataGrid.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,
@@ -80,31 +87,41 @@ namespace WinTweaker.Pages
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
 
-        private void LoadStartupItems(
+        private void FilterItems()
+        {
+            if (StartupDataGrid.ItemsSource == null) return;
+            string query = FindEntry.Text.Trim();
+            int status = StatusFilter.SelectedIndex;
+            StartupDataGrid.Items.Filter = x => x is StartupItem i &&
+                (status == 0 || (status == 1) == i.IsEnabled) &&
+                $"{i.Name} {i.DisplaySource} {i.Command} {i.Location}".Contains(query, StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        private int _loadId;
+        private async void LoadStartupItems(
             string? selectedName = null, string? location = null, int logonIndex = 0)
         {
-            // Обычный автозапуск:
-            // HKCU/HKLM Run, RunOnce, Startup Folder,
-            // StartupApproved и т.д.
-            var items =
-                StartupService.GetStartupItems();
-
-            // Системный автозапуск:
-            // Winlogon + задачи Планировщика.
-            var systemItems =
-                SettingsService.Current.ShowSystemStartupItems ? StartupSystemService.GetAllSystemStartup() : [];
-
-            foreach (StartupSystemItem systemItem
-                     in systemItems)
+            int request = ++_loadId;
+            bool system = SettingsService.Current.ShowSystemStartupItems;
+            List<StartupItem> items;
+            StartupDataGrid.IsEnabled = false;
+            try
             {
-                items.Add(
-                    ConvertSystemItem(
-                        systemItem));
+                items = await Task.Run(() => {
+                    var list = StartupService.GetStartupItems();
+                    if (system)
+                        foreach (var entry in StartupSystemService.GetAllSystemStartup())
+                            list.Add(ConvertSystemItem(entry));
+                    return list;
+                });
             }
-
+            catch (Exception ex) { AppDialogs.Show(ex.Message, "Ошибка чтения автозагрузки",MessageBoxButton.OK,MessageBoxImage.Error); return; }
+            finally { if(request == _loadId) StartupDataGrid.IsEnabled = true; }
+            if (request != _loadId) return;
             // Обновляем таблицу.
             StartupDataGrid.ItemsSource = null;
             StartupDataGrid.ItemsSource = items;
+            FilterItems();
 
             // =====================================================
             // RESTORE SELECTION
@@ -169,11 +186,6 @@ namespace WinTweaker.Pages
                     systemItem.IsCritical
                         ? "Системный"
                         : "Событие входа",
-
-                // Передаём настоящий статус
-                // системной записи.
-                CustomStatusText =
-                    systemItem.StatusText,
 
                 // Эти поля для системных записей
                 // не используются, но оставляем
@@ -261,8 +273,13 @@ namespace WinTweaker.Pages
             // TOGGLE BUTTON
             // =====================================================
 
-            ToggleStartupButton.IsEnabled =
-                _selectedItem.CanToggle;
+            ToggleStartupButton.IsEnabled = _selectedItem.CanToggle || _selectedItem.IsLegacy;
+            if (_selectedItem.IsLegacy)
+            {
+                ToggleStartupButton.Content = "Перенести";
+                ToggleStartupButton.ToolTip = "Перенести из старой версии, оставив автозапуск отключённым";
+                return;
+            }
 
             if (_selectedItem.CanToggle)
             {
@@ -289,6 +306,17 @@ namespace WinTweaker.Pages
         {
             if (_selectedItem == null)
                 return;
+
+            if (_selectedItem.IsLegacy)
+            {
+                if (AppDialogs.Show($"Перенести «{_selectedItem.Name}» в Run? Автозапуск останется отключённым.",
+                        "Автозагрузка", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel)
+                    != MessageBoxResult.OK) return;
+                try { StartupService.MigrateLegacyEntry(_selectedItem); }
+                catch (Exception ex) { AppDialogs.Show(ex.Message, "Автозагрузка", MessageBoxButton.OK, MessageBoxImage.Error); }
+                LoadStartupItems(_selectedItem.Name);
+                return;
+            }
 
             // Системные записи здесь специально защищены.
             if (!_selectedItem.CanToggle)

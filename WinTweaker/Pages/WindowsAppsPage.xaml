@@ -5,7 +5,7 @@
     <DockPanel Margin="30">
         <StackPanel DockPanel.Dock="Top">
             <Button Content="‹ Инструменты" Padding="12,8" HorizontalAlignment="Left" Click="Back_Click"/>
-            <TextBlock Text="Приложения Windows" Foreground="{DynamicResource ThemeText}" FontSize="30" FontWeight="Bold" Margin="0,12,0,6"/>
+            <TextBlock Text="Приложения Windows" Foreground="{DynamicResource ThemeText}" FontSize="28" FontWeight="SemiBold" Margin="0,12,0,6"/>
             <TextBlock Text="Выберите стандартное приложение для текущей учётной записи." Foreground="{DynamicResource ThemeMuted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">

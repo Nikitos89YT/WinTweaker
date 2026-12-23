@@ -11,8 +11,8 @@
             <!-- HEADER -->
 
             <TextBlock Text="Инструменты"
-                       FontSize="30"
-                       FontWeight="Bold"
+                       FontSize="28"
+                       FontWeight="SemiBold"
                        Foreground="{DynamicResource ThemeText}"/>
 
             <TextBlock Text="Диагностика и обслуживание Windows."
@@ -32,7 +32,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="💾 Проверка диска"
+                    <TextBlock Text="Проверка диска"
                                FontSize="20"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
@@ -75,7 +75,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="🛡 Проверка Windows"
+                    <TextBlock Text="Проверка Windows"
                                FontSize="20"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
@@ -130,7 +130,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="🧩 Комплексная проверка Windows"
+                    <TextBlock Text="Комплексная проверка Windows"
                                FontSize="20"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
@@ -205,7 +205,7 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="🧹 Очистка"
+                        Text="Очистка"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
@@ -447,7 +447,7 @@
                         BorderBrush="{DynamicResource ThemeBorder}"
                         BorderThickness="1"
                         CornerRadius="10"
-                        Padding="18"
+                        Padding="{DynamicResource CardPadding}"
                         Margin="0,22,0,0">
 
                         <Grid>
@@ -462,7 +462,7 @@
                                 Grid.Column="0">
 
                                 <TextBlock
-                                    Text="🧹 Безопасная очистка"
+                                    Text="Безопасная очистка"
                                     FontSize="17"
                                     FontWeight="SemiBold"
                                     Foreground="{DynamicResource ThemeText}"/>
@@ -535,7 +535,7 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="⚙️ Системные инструменты"
+                        Text="Системные инструменты"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
@@ -569,7 +569,7 @@
                                 Grid.Column="0">
 
                                 <TextBlock
-                                    Text="🔄 Windows Explorer"
+                                    Text="Windows Explorer"
                                     FontSize="15"
                                     FontWeight="SemiBold"
                                     Foreground="{DynamicResource ThemeText}"/>
@@ -601,7 +601,7 @@
                     <!-- ================================================= -->
 
                     <TextBlock
-                        Text="🛠 Быстрый запуск"
+                        Text="Быстрый запуск"
                         FontSize="15"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"
