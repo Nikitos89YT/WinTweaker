@@ -33,7 +33,7 @@ public partial class DriverManagerPage : Page
         if (_loading) return;
         _loading = true;
         RefreshButton.IsEnabled = false;
-        InventoryStatus.Text = "Загрузка устройств и драйверов…";
+        InventoryStatus.Text = L.T("Загрузка устройств и драйверов…");
         WarningsText.Text = "";
         try
         {
@@ -54,7 +54,7 @@ public partial class DriverManagerPage : Page
         {
             DriversGrid.ItemsSource = null;
             _view = null;
-            InventoryStatus.Text = "Не удалось загрузить список устройств.";
+            InventoryStatus.Text = L.T("Не удалось загрузить список устройств.");
             WarningsText.Text = ex.Message;
         }
         finally
@@ -77,8 +77,8 @@ public partial class DriverManagerPage : Page
     {
         if (_view is null) return;
         InventoryStatus.Text = _view.IsEmpty
-            ? (_hasWarnings ? "Нет доступных результатов; см. предупреждения." : "Устройства не найдены для выбранного фильтра.")
-            : "Список устройств и драйверов Windows";
+            ? (_hasWarnings ? L.T("Нет доступных результатов; см. предупреждения.") : L.T("Устройства не найдены для выбранного фильтра."))
+            : L.T("Список устройств и драйверов Windows");
     }
 
     private void BackToToolsButton_Click(object sender, RoutedEventArgs e) => NavigationService?.Navigate(new ToolsPage());
@@ -86,16 +86,16 @@ public partial class DriverManagerPage : Page
     private void OpenDeviceManagerButton_Click(object sender, RoutedEventArgs e)
     {
         if (!SystemTweaksService.LaunchSystemComponent(SystemComponent.DeviceManager))
-            AppDialogs.Show("Не удалось открыть диспетчер устройств.", "WinTweaker", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialogs.Show(L.T("Не удалось открыть диспетчер устройств."), "WinTweaker", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private async void ExportOemDriversButton_Click(object sender, RoutedEventArgs e)
     {
         if (DriverExportCoordinator.CurrentTask is { IsCompleted: false }) return;
-        var dialog = new OpenFolderDialog { Title = "Выберите родительскую папку для копии драйверов" };
+        var dialog = new OpenFolderDialog { Title = L.T("Выберите родительскую папку для копии драйверов") };
         if (dialog.ShowDialog() != true)
         {
-            ExportNotice.Text = "Выбор папки отменён. Экспорт не запускался.";
+            ExportNotice.Text = L.T("Выбор папки отменён. Экспорт не запускался.");
             return;
         }
         ExportNotice.Text = "";
@@ -107,28 +107,28 @@ public partial class DriverManagerPage : Page
     {
         _observedExport = task;
         ExportButton.IsEnabled = false;
-        ExportStatus.Text = "Экспорт OEM-пакетов выполняется…";
+        ExportStatus.Text = L.T("Экспорт OEM-пакетов выполняется…");
         try
         {
             var result = await task;
             if (!ReferenceEquals(task, DriverExportCoordinator.CurrentTask) || !ReferenceEquals(task, _observedExport)) return;
             string message = result.Status switch
             {
-                DriverExportStatus.Completed => "Экспорт завершён. Полнота копии независимо не проверена.",
-                DriverExportStatus.NeedsAdministrator => "Для экспорта требуются права администратора.",
-                DriverExportStatus.Partial => "Ошибка экспорта: копия неполная; созданные файлы сохранены.",
-                DriverExportStatus.NoFiles => "Экспорт завершился без файлов INF; копия не подтверждена.",
-                _ => "Не удалось выполнить экспорт."
+                DriverExportStatus.Completed => L.T("Экспорт завершён. Полнота копии независимо не проверена."),
+                DriverExportStatus.NeedsAdministrator => L.T("Для экспорта требуются права администратора."),
+                DriverExportStatus.Partial => L.T("Ошибка экспорта: копия неполная; созданные файлы сохранены."),
+                DriverExportStatus.NoFiles => L.T("Экспорт завершился без файлов INF; копия не подтверждена."),
+                _ => L.T("Не удалось выполнить экспорт.")
             };
             ExportStatus.Text = message
-                + (result.Destination is null ? "" : $"\nПапка: {result.Destination}")
-                + (result.ExitCode is null ? "" : $"\nКод процесса: {result.ExitCode}")
+                + (result.Destination is null ? "" : L.F($"\nПапка: {result.Destination}"))
+                + (result.ExitCode is null ? "" : L.F($"\nКод процесса: {result.ExitCode}"))
                 + (string.IsNullOrWhiteSpace(result.Detail) ? "" : $"\n{result.Detail}");
         }
         catch (Exception ex)
         {
             if (ReferenceEquals(task, DriverExportCoordinator.CurrentTask) && ReferenceEquals(task, _observedExport))
-                ExportStatus.Text = $"Не удалось выполнить экспорт: {ex.Message}";
+                ExportStatus.Text = L.F($"Не удалось выполнить экспорт: {ex.Message}");
         }
         finally
         {

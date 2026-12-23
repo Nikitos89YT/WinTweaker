@@ -1,14 +1,56 @@
-<Page x:Class="WinTweaker.Pages.HomePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:WinTweaker.Components" Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
+<Page x:Class="WinTweaker.Pages.HomePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:WinTweaker.Components" Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
  <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="{DynamicResource PagePadding}">
- <DockPanel><Button DockPanel.Dock="Right" Content="Показать / скрыть оверлей" Style="{StaticResource PrimaryButton}" Click="ShowOverlay_Click"/><Button x:Name="UnlockOverlayButton" DockPanel.Dock="Right" Content="Разблокировать" Click="UnlockOverlay_Click" Margin="0,0,8,0" Visibility="Collapsed"/><TextBlock Text="Главная" Style="{StaticResource PageTitle}"/></DockPanel>
+ <DockPanel><Button DockPanel.Dock="Right" Content="{loc:Tr 'Показать / скрыть оверлей'}" Style="{StaticResource PrimaryButton}" Click="ShowOverlay_Click"/><Button x:Name="UnlockOverlayButton" DockPanel.Dock="Right" Content="{loc:Tr 'Разблокировать'}" Click="UnlockOverlay_Click" Margin="0,0,8,0" Visibility="Collapsed"/><TextBlock Text="{loc:Tr 'Главная'}" Style="{StaticResource PageTitle}"/></DockPanel>
  <Border Style="{StaticResource CardStyle}" Margin="0,20,0,16"><StackPanel>
   <DockPanel><TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE7F4;" FontSize="34" Margin="0,0,18,0" Foreground="{DynamicResource AccentText}"/>
-  <StackPanel><TextBlock x:Name="Machine" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="WindowsText" Style="{StaticResource Caption}" Text="Загрузка…"/></StackPanel></DockPanel>
-  <Border Height="1" Background="{DynamicResource ThemeBorder}" Margin="0,14"/><DockPanel Margin="0,4"><TextBlock Width="180" Text="Процессор" Style="{StaticResource Caption}"/><TextBlock x:Name="CpuText" Text="Загрузка…" TextWrapping="Wrap"/></DockPanel>
-<DockPanel Margin="0,4"><TextBlock Width="180" Text="Видеокарта" Style="{StaticResource Caption}"/><TextBlock x:Name="GpuText" Text="Загрузка…" TextWrapping="Wrap"/></DockPanel>
-<DockPanel Margin="0,4"><TextBlock Width="180" Text="Память" Style="{StaticResource Caption}"/><TextBlock x:Name="RamText" Text="Загрузка…" TextWrapping="Wrap"/></DockPanel>
-<DockPanel Margin="0,4"><TextBlock Width="180" Text="Системная плата" Style="{StaticResource Caption}"/><TextBlock x:Name="MotherboardText" Text="Загрузка…" TextWrapping="Wrap"/></DockPanel>
-</StackPanel></Border><TextBlock Text="Нагрузка системы" Style="{StaticResource SectionTitle}"/><UniformGrid Columns="3" Margin="-5,8,-5,16"><Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="CPU" Style="{StaticResource Caption}"/>
+  <StackPanel><TextBlock x:Name="Machine" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="WindowsText" TextWrapping="Wrap" Style="{StaticResource Caption}" Text="{loc:Tr 'Загрузка…'}"/></StackPanel></DockPanel>
+  <Border Height="1" Background="{DynamicResource ThemeBorder}" Margin="0,14"/><DockPanel Margin="0,4"><TextBlock Width="180" Text="{loc:Tr 'Процессор'}" Style="{StaticResource Caption}"/><TextBlock x:Name="CpuText" Text="{loc:Tr 'Загрузка…'}" TextWrapping="Wrap"/></DockPanel>
+<DockPanel Margin="0,4"><TextBlock Width="180" Text="{loc:Tr 'Видеокарта'}" Style="{StaticResource Caption}"/><TextBlock x:Name="GpuText" Text="{loc:Tr 'Загрузка…'}" TextWrapping="Wrap"/></DockPanel>
+<DockPanel Margin="0,4"><TextBlock Width="180" Text="{loc:Tr 'Память'}" Style="{StaticResource Caption}"/><TextBlock x:Name="RamText" Text="{loc:Tr 'Загрузка…'}" TextWrapping="Wrap"/></DockPanel>
+<DockPanel Margin="0,4"><TextBlock Width="180" Text="{loc:Tr 'Системная плата'}" Style="{StaticResource Caption}"/><TextBlock x:Name="MotherboardText" Text="{loc:Tr 'Загрузка…'}" TextWrapping="Wrap"/></DockPanel>
+ <WrapPanel Margin="0,12,0,0">
+  <Button x:Name="HardwareButton" Content="{loc:Tr 'Сведения о системе'}" Click="ToggleHardware" IsEnabled="False" Margin="0,0,8,4"/>
+  <Button x:Name="ReportButton" Content="{loc:Tr 'Отчёт об аккумуляторе'}" Click="CreateReport" Margin="0,0,8,4" ToolTip="{loc:Tr 'Windows 10/11 · создать HTML-отчёт средствами powercfg'}"/>
+ </WrapPanel>
+</StackPanel></Border>
+<StackPanel x:Name="HardwarePanel" Visibility="Collapsed" Margin="0,0,0,12">
+ <DockPanel Margin="0,0,0,8">
+  <Button x:Name="RefreshButton" DockPanel.Dock="Right" Click="RefreshHardware" Content="{loc:Tr 'Обновить'}" Margin="12,0,0,0"/>
+  <StackPanel>
+   <TextBlock Text="{loc:Tr 'Сведения о системе'}" Style="{StaticResource SectionTitle}"/>
+   <TextBlock x:Name="HardwareStatus" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
+  </StackPanel>
+ </DockPanel>
+ <StackPanel x:Name="ShareTools" IsEnabled="False">
+  <WrapPanel>
+   <Button Content="{loc:Tr 'Копировать сводку'}" Click="CopySummary" Margin="0,0,8,6"/>
+   <Button Content="{loc:Tr 'Экспорт отчёта о ПК'}" Click="ExportSummary" Margin="0,0,8,6"/>
+  </WrapPanel>
+  <TextBlock Text="{loc:Tr 'В отчёт и копию не входят имя компьютера, регион и идентификаторы устройств.'}" Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+ </StackPanel>
+ <ItemsControl x:Name="HardwareCards">
+  <ItemsControl.ItemTemplate>
+   <DataTemplate>
+    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+     <StackPanel>
+      <DockPanel><Button DockPanel.Dock="Right" Content="{loc:Tr 'Копировать'}" Click="CopySection" Margin="8,0,0,6"/><TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Title}" TextWrapping="Wrap" Margin="0,0,0,8"/></DockPanel>
+      <ItemsControl ItemsSource="{Binding Lines}">
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <DockPanel Margin="0,5">
+          <TextBlock Width="168" Margin="0,0,12,0" Text="{Binding Label}" TextWrapping="Wrap" Style="{StaticResource Caption}"/>
+          <TextBlock Text="{Binding Value}" TextWrapping="Wrap" Foreground="{DynamicResource ThemeText}"/>
+         </DockPanel>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </StackPanel>
+    </Border>
+   </DataTemplate>
+  </ItemsControl.ItemTemplate>
+ </ItemsControl>
+</StackPanel>
+<TextBlock Text="{loc:Tr 'Нагрузка системы'}" Style="{StaticResource SectionTitle}"/><UniformGrid Columns="3" Margin="-5,8,-5,16"><Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="CPU" Style="{StaticResource Caption}"/>
   <TextBlock x:Name="CpuUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
   <c:Sparkline Metric="Cpu" Stroke="{DynamicResource AccentText}" Height="54"/><ProgressBar x:Name="CpuProgress" Height="3" Margin="0,8,0,0" Foreground="{DynamicResource AccentText}" Background="{DynamicResource ThemeBorder}" BorderThickness="0"/></StackPanel></Border>
 <Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="GPU" Style="{StaticResource Caption}"/>
@@ -17,4 +59,4 @@
 <Border Style="{StaticResource CardStyle}" Margin="5"><StackPanel><TextBlock Text="RAM" Style="{StaticResource Caption}"/>
   <TextBlock x:Name="RamUsageText" Text="—" FontSize="24" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="0,4,0,10"/>
   <c:Sparkline Metric="Ram" Stroke="{DynamicResource SuccessBrush}" Height="54"/><ProgressBar x:Name="RamProgress" Height="3" Margin="0,8,0,0" Foreground="{DynamicResource SuccessBrush}" Background="{DynamicResource ThemeBorder}" BorderThickness="0"/></StackPanel></Border>
-</UniformGrid><WrapPanel><Button Tag="Monitor" Content="Мониторинг" Click="OpenSection" Margin="0,0,8,8"/><Button Tag="Startup" Content="Автозагрузка" Click="OpenSection" Margin="0,0,8,8"/><Button Tag="Tools" Content="Инструменты" Click="OpenSection" Margin="0,0,8,8"/><Button Tag="Restore" Content="Восстановление" Click="OpenSection" Margin="0,0,8,8"/></WrapPanel></StackPanel></ScrollViewer></Page>
+</UniformGrid><WrapPanel><Button Tag="Monitor" Content="{loc:Tr 'Мониторинг'}" Click="OpenSection" Margin="0,0,8,8"/><Button Tag="Startup" Content="{loc:Tr 'Автозагрузка'}" Click="OpenSection" Margin="0,0,8,8"/><Button Tag="Tools" Content="{loc:Tr 'Инструменты'}" Click="OpenSection" Margin="0,0,8,8"/><Button Tag="Restore" Content="{loc:Tr 'Восстановление'}" Click="OpenSection" Margin="0,0,8,8"/></WrapPanel></StackPanel></ScrollViewer></Page>

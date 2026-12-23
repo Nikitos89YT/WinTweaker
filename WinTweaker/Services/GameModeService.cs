@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -9,7 +9,7 @@ namespace WinTweaker.Services
         private const string RegistryPath = @"Software\Microsoft\GameBar";
         private const string GameModeValue = "AutoGameModeEnabled";
         private static readonly string UndoPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinTweaker", "game-mode-undo.json");
+            SettingsService.SettingsDirectory, "game-mode-undo.json");
         private static string PendingPath => UndoPath + ".pending";
         private sealed record UndoState(
             [property: System.Text.Json.Serialization.JsonRequired] int? Previous,
@@ -18,8 +18,8 @@ namespace WinTweaker.Services
         private static UndoState ReadUndo(string path)
         {
             var state = JsonSerializer.Deserialize<UndoState>(File.ReadAllText(path));
-            if (state is null || state.Applied is not (0 or 1) || state.Previous == state.Applied)
-                throw new InvalidDataException("Копия игрового режима повреждена.");
+            if (state is null || state.Applied is not (0 or 1) || state.Previous is not (null or 0 or 1) || state.Previous == state.Applied)
+                throw new InvalidDataException(L.T("Копия игрового режима повреждена."));
             return state;
         }
 
@@ -36,8 +36,8 @@ namespace WinTweaker.Services
         private static int? ReadValue(RegistryKey? key) => key?.GetValue(GameModeValue) switch
         {
             null => null,
-            int value => value,
-            _ => throw new InvalidDataException("Не удалось безопасно сохранить исходное значение игрового режима.")
+            int value when value is 0 or 1 => value,
+            _ => throw new InvalidDataException(L.T("Не удалось безопасно сохранить исходное значение игрового режима."))
         };
 
         public static bool HasUndo() => File.Exists(UndoPath) || File.Exists(PendingPath);
@@ -61,6 +61,7 @@ namespace WinTweaker.Services
                 key.SetValue(GameModeValue, previous, RegistryValueKind.DWord);
             else
                 key.DeleteValue(GameModeValue);
+            if (ReadValue(key) != state.Previous) return false;
             File.Delete(UndoPath);
             return true;
         }
@@ -88,8 +89,7 @@ namespace WinTweaker.Services
 
                 return value switch
                 {
-                    int intValue => intValue == 1,
-                    long longValue => longValue == 1,
+                    int intValue when intValue is 0 or 1 => intValue == 1,
                     _ => null
                 };
             }
@@ -118,9 +118,18 @@ namespace WinTweaker.Services
             try
             {
                 using (var stream = new FileStream(temporary, FileMode.CreateNew))
+                    {
                     JsonSerializer.Serialize(stream, new UndoState(previous, applied));
+                    stream.Flush(true);
+                }
                 File.Move(temporary, PendingPath);
+                if (ReadValue(key) != previous)
+                {
+                    File.Delete(PendingPath);
+                    throw new IOException(L.T("Запись изменилась. Обновите список."));
+                }
                 key.SetValue(GameModeValue, applied, RegistryValueKind.DWord);
+                if (ReadValue(key) != applied) throw new IOException(L.T("Прочитанное значение отличается от ожидаемого."));
                 FinishPending(applied);
             }
             finally

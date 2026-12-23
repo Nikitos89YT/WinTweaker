@@ -75,7 +75,7 @@ namespace WinTweaker.Services
 
                 if (process == null)
                 {
-                    return "Не удалось запустить административную операцию.";
+                    return L.T("Не удалось запустить административную операцию.");
                 }
 
                 await process.WaitForExitAsync();
@@ -90,25 +90,25 @@ namespace WinTweaker.Services
                     if (string.IsNullOrWhiteSpace(output))
                     {
                         return
-                            $"Команда завершена с кодом {process.ExitCode}.";
+                            L.F($"Команда завершена с кодом {process.ExitCode}.");
                     }
 
                     return
-                        $"Код завершения: {process.ExitCode}\n\n{output}";
+                        L.F($"Код завершения: {process.ExitCode}\n\n{output}");
                 }
 
                 return
-                    $"Команда завершена с кодом {process.ExitCode}, но вывод не найден.";
+                    L.F($"Команда завершена с кодом {process.ExitCode}, но вывод не найден.");
             }
             catch (System.ComponentModel.Win32Exception ex)
                 when (ex.NativeErrorCode == 1223)
             {
-                return "Операция отменена пользователем.";
+                return L.T("Операция отменена пользователем.");
             }
             catch (Exception ex)
             {
                 return
-                    $"Ошибка выполнения:\n{ex.Message}";
+                    L.F($"Ошибка выполнения:\n{ex.Message}");
             }
             finally
             {
@@ -200,7 +200,7 @@ namespace WinTweaker.Services
                 "========================================");
 
             result.AppendLine(
-                "КОМПЛЕКСНАЯ ПРОВЕРКА WINDOWS");
+                L.T("КОМПЛЕКСНАЯ ПРОВЕРКА WINDOWS"));
 
             result.AppendLine(
                 "========================================");
@@ -216,7 +216,7 @@ namespace WinTweaker.Services
                 "[1/2] DISM /RestoreHealth");
 
             result.AppendLine(
-                "Запуск...");
+                L.T("Запуск..."));
 
             result.AppendLine();
 
@@ -243,7 +243,7 @@ namespace WinTweaker.Services
                 "[2/2] SFC /scannow");
 
             result.AppendLine(
-                "Запуск...");
+                L.T("Запуск..."));
 
             result.AppendLine();
 
@@ -260,7 +260,7 @@ namespace WinTweaker.Services
                 "========================================");
 
             result.AppendLine(
-                "КОМПЛЕКСНАЯ ПРОВЕРКА ЗАВЕРШЕНА");
+                L.T("КОМПЛЕКСНАЯ ПРОВЕРКА ЗАВЕРШЕНА"));
 
             result.AppendLine(
                 "========================================");

@@ -22,11 +22,12 @@ namespace WinTweaker.Pages
         public TweaksPage()
         {
             InitializeComponent();
+            BuildShellRows();
 
             Loaded += TweaksPage_Loaded;
             Search.TextChanged += (_, _) => ApplyFilters();
             Category.SelectionChanged += (_, _) => ApplyFilters();
-            Unloaded += (_, _) => LiveMetrics.Unsubscribe(UpdateTraffic);
+            Unloaded += (_, _) => { LiveMetrics.Unsubscribe(UpdateTraffic); CancelShellRead(); };
         }
 
         private void ApplyFilters()
@@ -34,11 +35,12 @@ namespace WinTweaker.Pages
             string query = Search.Text.Trim();
             bool Match(params TextBlock[] labels) => labels.Any(label =>
                 label.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase));
-            bool games = Category.SelectedIndex != 2 && Match(GameCategory, GameTitle, GameDescription);
-            bool display = Category.SelectedIndex != 1 && Match(DisplayCategory, MonitorTitle, StretchTitle, StretchDescription);
+            bool games = Category.SelectedIndex is 0 or 1 && Match(GameCategory, GameTitle, GameDescription);
+            bool display = Category.SelectedIndex is 0 or 2 && Match(DisplayCategory, MonitorTitle, StretchTitle, StretchDescription);
             GameSection.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
             DisplaySection.Visibility = display ? Visibility.Visible : Visibility.Collapsed;
-            NoResults.Visibility = games || display ? Visibility.Collapsed : Visibility.Visible;
+            bool shell = FilterShellRows(query);
+            NoResults.Visibility = games || display || shell ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void ResetFilters_Click(object sender, RoutedEventArgs e)
@@ -49,7 +51,9 @@ namespace WinTweaker.Pages
 
         public void ShowNetwork()
         {
+            CancelShellRead();
             TweaksView.Visibility = Visibility.Collapsed;
+            ApplyPrivacy();
             NetworkView.Visibility = Visibility.Visible;
 
             if (IsLoaded) LiveMetrics.Subscribe(UpdateTraffic);
@@ -59,14 +63,15 @@ namespace WinTweaker.Pages
         {
             NetworkView.Visibility = Visibility.Collapsed;
             TweaksView.Visibility = Visibility.Visible;
+            if (IsLoaded) _ = RefreshShellAsync();
 
             LiveMetrics.Unsubscribe(UpdateTraffic);
         }
 
         private void UpdateTraffic(Metrics sample)
         {
-            Download.Text = sample.Down is double down ? $"{down:F1} Мбит/с" : "—";
-            Upload.Text = sample.Up is double up ? $"{up:F1} Мбит/с" : "—";
+            Download.Text = sample.Down is double down ? L.F($"{down:F1} Мбит/с") : "—";
+            Upload.Text = sample.Up is double up ? L.F($"{up:F1} Мбит/с") : "—";
         }
 
         private async void TweaksPage_Loaded(
@@ -77,6 +82,7 @@ namespace WinTweaker.Pages
             UpdateGameMode();
             UpdateDisplayInfo();
             LoadDisplayModes();
+            if (TweaksView.IsVisible) _ = RefreshShellAsync();
 
             if (RefreshNetworkButton.IsEnabled) await LoadNetworkAdapters();
             LoadDnsPresets();
@@ -96,21 +102,21 @@ namespace WinTweaker.Pages
             GameModeSwitch.IsChecked = status == true;
             if (status == true)
             {
-                GameModeStatusText.Text = "Включено";
+                GameModeStatusText.Text = L.T("Включено");
                 GameModeStatusText.Foreground = GreenBrush;
-                GameModeButton.Content = "Выключить";
+                GameModeButton.Content = L.T("Выключить");
             }
             else if (status == false)
             {
-                GameModeStatusText.Text = "Выключено";
+                GameModeStatusText.Text = L.T("Выключено");
                 GameModeStatusText.Foreground = GrayBrush;
-                GameModeButton.Content = "Включить";
+                GameModeButton.Content = L.T("Включить");
             }
             else
             {
-                GameModeStatusText.Text = "Неизвестно";
+                GameModeStatusText.Text = L.T("Неизвестно");
                 GameModeStatusText.Foreground = GrayBrush;
-                GameModeButton.Content = "Переключить";
+                GameModeButton.Content = L.T("Переключить");
             }
         }
 
@@ -122,9 +128,9 @@ namespace WinTweaker.Pages
             {
                 string status = await RestorePointService.CreateAsync();
                 if (status == RestorePointService.Created) return IsLoaded;
-                MessageBox.Show(status, "Твик не применён", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(status, L.T("Твик не применён"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка создания точки"); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, L.T("Ошибка создания точки")); }
             finally { IsEnabled = true; }
             return false;
         }
@@ -142,7 +148,7 @@ namespace WinTweaker.Pages
             }
             catch (Exception ex)
             {
-                AppDialogs.Show("Не удалось изменить игровой режим:\n" + ex.Message,
+                AppDialogs.Show(L.T("Не удалось изменить игровой режим:\n") + ex.Message,
                     "WinTweaker", MessageBoxButton.OK, MessageBoxImage.Error);
             }
 
@@ -160,13 +166,13 @@ namespace WinTweaker.Pages
             if (currentMode == null)
             {
                 CurrentResolutionText.Text =
-                    "Не удалось определить монитор";
+                    L.T("Не удалось определить монитор");
 
                 return;
             }
 
             CurrentResolutionText.Text =
-                $"Текущий: {currentMode.Width} × {currentMode.Height} @ {currentMode.RefreshRate} Гц";
+                L.F($"Текущий: {currentMode.Width} × {currentMode.Height} @ {currentMode.RefreshRate} Гц");
         }
 
         private void LoadDisplayModes()
@@ -221,7 +227,7 @@ namespace WinTweaker.Pages
                 is not DisplayModeInfo selectedMode)
             {
                 AppDialogs.Show(
-                    "Сначала выбери разрешение.",
+                    L.T("Сначала выбери разрешение."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -239,8 +245,7 @@ namespace WinTweaker.Pages
             if (!success)
             {
                 AppDialogs.Show(
-                    "Не удалось применить выбранное разрешение.\n\n" +
-                    "Возможно, монитор не поддерживает этот режим.",
+                    DisplayService.ResultWarning,
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -251,8 +256,8 @@ namespace WinTweaker.Pages
             UpdateDisplayInfo();
 
             AppDialogs.Show(
-                $"Разрешение изменено на " +
-                $"{selectedMode.Width} × {selectedMode.Height} @ {selectedMode.RefreshRate} Гц.",
+                L.F($"Разрешение изменено на ") +
+                L.F($"{selectedMode.Width} × {selectedMode.Height} @ {selectedMode.RefreshRate} Гц."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -269,10 +274,10 @@ namespace WinTweaker.Pages
             if (!success)
             {
                 AppDialogs.Show(
-                    "Исходный режим ещё не был сохранён.",
+                    DisplayService.ResultWarning,
                     "WinTweaker",
                     MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    MessageBoxImage.Warning);
 
                 return;
             }
@@ -280,7 +285,7 @@ namespace WinTweaker.Pages
             UpdateDisplayInfo();
 
             AppDialogs.Show(
-                "Исходное разрешение восстановлено.",
+                L.T("Исходное разрешение восстановлено."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -295,11 +300,11 @@ namespace WinTweaker.Pages
         {
             NetworkAdapterComboBox.Items.Clear();
 
-            NetworkAdapterStatusText.Text = "Поиск адаптеров…";
+            NetworkAdapterStatusText.Text = L.T("Поиск адаптеров…");
             RefreshNetworkButton.IsEnabled = false;
             List<NetworkAdapterInfo> adapters;
             try { adapters = await Task.Run(NetworkService.GetAdapters); }
-            catch (Exception ex) { NetworkAdapterStatusText.Text = ex.Message; return; }
+            catch (Exception ex) { ErrorLog.Write("Network",nameof(LoadNetworkAdapters),ex); NetworkAdapterStatusText.Text = SettingsService.Current.NetworkPrivacy ? L.T("Ошибка чтения") : ex.Message; return; }
             finally { RefreshNetworkButton.IsEnabled = true; }
 
             foreach (var adapter in adapters)
@@ -332,22 +337,49 @@ namespace WinTweaker.Pages
             UpdateNetworkAdapterInfo();
         }
 
+        private void PrivacyChanged(object sender, RoutedEventArgs e)
+        {
+            SettingsService.Current.NetworkPrivacy = Privacy.IsChecked == true;
+            ApplyPrivacy();
+            if (!SettingsService.Save()) AppDialogs.Show(L.T("Не удалось сохранить настройки."), L.T("Сеть"));
+        }
+
+        private void ApplyPrivacy()
+        {
+            bool hidden = SettingsService.Current.NetworkPrivacy;
+            Privacy.IsChecked = hidden;
+            DnsPresetComboBox.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
+            var index = NetworkAdapterComboBox.SelectedIndex;
+            NetworkAdapterComboBox.SelectedIndex = -1;
+            NetworkAdapterComboBox.Items.Refresh();
+            NetworkAdapterComboBox.SelectedIndex = index;
+            UpdateNetworkAdapterInfo();
+            UpdateDnsInfo();
+        }
+
+        private void CopyNetwork(object sender, RoutedEventArgs e)
+        {
+            if (NetworkAdapterComboBox.SelectedItem is NetworkAdapterInfo item)
+                Sharing.Copy(item.Summary(SettingsService.Current.NetworkPrivacy, NetworkService.GetCurrentDns));
+        }
+
         private void UpdateNetworkAdapterInfo()
         {
             var selected = NetworkAdapterComboBox.SelectedItem as NetworkAdapterInfo;
-            AdapterDescription.Text = selected?.Description ?? "";
-            NetworkAdapterToggleButton.IsEnabled = ApplyDnsButton.IsEnabled = selected != null;
+            bool hidden = SettingsService.Current.NetworkPrivacy;
+            AdapterDescription.Text = hidden ? L.T("Данные скрыты. Для изменения настроек покажите данные сети.") : selected?.Description ?? "";
+            NetworkAdapterToggleButton.IsEnabled = ApplyDnsButton.IsEnabled = selected != null && !hidden;
             if (NetworkAdapterComboBox.SelectedItem
                 is not NetworkAdapterInfo adapter)
             {
                 NetworkAdapterStatusText.Text =
-                    "Адаптер не выбран";
+                    L.T("Адаптер не выбран");
 
                 NetworkAdapterStatusText.Foreground =
                     GrayBrush;
 
                 NetworkAdapterToggleButton.Content =
-                    "Включить / выключить";
+                    L.T("Включить / выключить");
 
                 return;
             }
@@ -355,24 +387,24 @@ namespace WinTweaker.Pages
             if (adapter.IsEnabled)
             {
                 NetworkAdapterStatusText.Text =
-                    $"{adapter.Name} — включён";
+                    L.F($"{adapter.DisplayName} — включён");
 
                 NetworkAdapterStatusText.Foreground =
                     GreenBrush;
 
                 NetworkAdapterToggleButton.Content =
-                    "Выключить адаптер";
+                    L.T("Выключить адаптер");
             }
             else
             {
                 NetworkAdapterStatusText.Text =
-                    $"{adapter.Name} — отключён";
+                    L.F($"{adapter.DisplayName} — отключён");
 
                 NetworkAdapterStatusText.Foreground =
                     RedBrush;
 
                 NetworkAdapterToggleButton.Content =
-                    "Включить адаптер";
+                    L.T("Включить адаптер");
             }
         }
 
@@ -392,7 +424,7 @@ namespace WinTweaker.Pages
                 is not NetworkAdapterInfo adapter)
             {
                 AppDialogs.Show(
-                    "Сначала выбери сетевой адаптер.",
+                    L.T("Сначала выбери сетевой адаптер."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -403,7 +435,7 @@ namespace WinTweaker.Pages
             string selectedAdapterName =
                 adapter.Name;
 
-            if (adapter.IsEnabled && AppDialogs.Show("Отключить выбранный сетевой адаптер?", "Сеть", MessageBoxButton.YesNo,
+            if (adapter.IsEnabled && AppDialogs.Show(L.T("Отключить выбранный сетевой адаптер?"), L.T("Сеть"), MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!await PrepareTweakAsync()) return;
             bool success = await NetworkOperation(() => adapter.IsEnabled
@@ -414,8 +446,8 @@ namespace WinTweaker.Pages
             {
                 AppDialogs.Show(
                     adapter.IsEnabled
-                        ? $"Не удалось отключить адаптер «{selectedAdapterName}»."
-                        : $"Не удалось включить адаптер «{selectedAdapterName}».",
+                        ? L.F($"Не удалось отключить адаптер «{adapter.DisplayName}».")
+                        : L.F($"Не удалось включить адаптер «{adapter.DisplayName}»."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -432,15 +464,15 @@ namespace WinTweaker.Pages
 
             if (updatedAdapter?.Name != selectedAdapterName || updatedAdapter.IsEnabled == adapter.IsEnabled)
             {
-                AppDialogs.Show("Не удалось подтвердить изменение состояния. Обновите список.", "Сеть", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialogs.Show(L.T("Не удалось подтвердить изменение состояния. Обновите список."), L.T("Сеть"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (updatedAdapter != null)
             {
                 AppDialogs.Show(
                     updatedAdapter.IsEnabled
-                        ? $"Адаптер «{selectedAdapterName}» включён."
-                        : $"Адаптер «{selectedAdapterName}» отключён.",
+                        ? L.F($"Адаптер «{adapter.DisplayName}» включён.")
+                        : L.F($"Адаптер «{adapter.DisplayName}» отключён."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -479,7 +511,7 @@ namespace WinTweaker.Pages
                 is not NetworkAdapterInfo adapter)
             {
                 AppDialogs.Show(
-                    "Сначала выбери сетевой адаптер.",
+                    L.T("Сначала выбери сетевой адаптер."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -491,7 +523,7 @@ namespace WinTweaker.Pages
                 is not DnsPreset preset)
             {
                 AppDialogs.Show(
-                    "Сначала выбери DNS-пресет.",
+                    L.T("Сначала выбери DNS-пресет."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -506,8 +538,8 @@ namespace WinTweaker.Pages
             if (!success)
             {
                 AppDialogs.Show(
-                    $"Не удалось применить DNS-пресет «{preset.Name}».\n\n" +
-                    "Проверь, что сетевой адаптер включён.",
+                    L.F($"Не удалось применить DNS-пресет «{preset.Name}».\n\n") +
+                    L.T("Проверь, что сетевой адаптер включён."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -518,7 +550,8 @@ namespace WinTweaker.Pages
             UpdateDnsInfo();
 
             AppDialogs.Show(
-                $"DNS-пресет «{preset.Name}» применён к адаптеру «{adapter.Name}».",
+                string.IsNullOrEmpty(preset.PrimaryDns) ? L.T("Запрос автоматического DNS отправлен. Проверьте адреса после обновления подключения.") :
+                L.F($"DNS-пресет «{preset.Name}» применён к адаптеру «{adapter.DisplayName}»."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -527,10 +560,10 @@ namespace WinTweaker.Pages
         private async Task<bool> NetworkOperation(Func<bool> operation)
         {
             IsEnabled = false;
-            OperationStatus.Text = "Выполняется сетевая операция…";
+            OperationStatus.Text = L.T("Выполняется сетевая операция…");
             OperationStatus.Visibility = Visibility.Visible;
             try { return await Task.Run(operation); }
-            catch (Exception ex) { AppDialogs.Show(ex.Message,"Сеть",MessageBoxButton.OK,MessageBoxImage.Error); return false; }
+            catch (Exception ex) { AppDialogs.Show(SettingsService.Current.NetworkPrivacy ? L.T("Ошибка операции") : ex.Message,L.T("Сеть"),MessageBoxButton.OK,MessageBoxImage.Error); return false; }
             finally { IsEnabled = true; OperationStatus.Visibility = Visibility.Collapsed; }
         }
 
@@ -543,8 +576,8 @@ namespace WinTweaker.Pages
 
             AppDialogs.Show(
                 result
-                    ? "DNS-кэш успешно очищен."
-                    : "Не удалось очистить DNS-кэш.",
+                    ? L.T("DNS-кэш успешно очищен.")
+                    : L.T("Не удалось очистить DNS-кэш."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 result
@@ -558,7 +591,7 @@ namespace WinTweaker.Pages
             object sender,
             RoutedEventArgs e)
         {
-            if (AppDialogs.Show("Сбросить Winsock?", "Сеть", MessageBoxButton.YesNo,
+            if (AppDialogs.Show(L.T("Сбросить Winsock?"), L.T("Сеть"), MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!await PrepareTweakAsync()) return;
             bool result =
@@ -566,8 +599,8 @@ namespace WinTweaker.Pages
 
             AppDialogs.Show(
                 result
-                    ? "Winsock успешно сброшен.\n\nДля применения изменений может потребоваться перезагрузка Windows."
-                    : "Не удалось сбросить Winsock.",
+                    ? L.T("Winsock успешно сброшен.\n\nДля применения изменений может потребоваться перезагрузка Windows.")
+                    : L.T("Не удалось сбросить Winsock."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 result
@@ -579,7 +612,7 @@ namespace WinTweaker.Pages
             object sender,
             RoutedEventArgs e)
         {
-            if (AppDialogs.Show("Сбросить настройки TCP/IP?", "Сеть", MessageBoxButton.YesNo,
+            if (AppDialogs.Show(L.T("Сбросить настройки TCP/IP?"), L.T("Сеть"), MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!await PrepareTweakAsync()) return;
             bool result =
@@ -587,8 +620,8 @@ namespace WinTweaker.Pages
 
             AppDialogs.Show(
                 result
-                    ? "TCP/IP успешно сброшен.\n\nДля применения изменений может потребоваться перезагрузка Windows."
-                    : "Не удалось сбросить TCP/IP.",
+                    ? L.T("TCP/IP успешно сброшен.\n\nДля применения изменений может потребоваться перезагрузка Windows.")
+                    : L.T("Не удалось сбросить TCP/IP."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 result
@@ -598,7 +631,7 @@ namespace WinTweaker.Pages
 
         private void UpdateDnsInfo()
         {
-            CurrentDnsText.Text =
+            CurrentDnsText.Text = SettingsService.Current.NetworkPrivacy ? "••••" :
                 NetworkService.GetCurrentDns((NetworkAdapterComboBox.SelectedItem as NetworkAdapterInfo)?.Name);
         }
 

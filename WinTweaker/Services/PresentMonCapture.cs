@@ -18,8 +18,8 @@ internal sealed class PresentMonCapture : IDisposable
             // Called after HasExited. Drain redirected output before reading the diagnostic.
             _process.WaitForExit();
             if (_accessDenied)
-                return "Windows запретила измерение FPS. Запустите WinTweaker от имени администратора и нажмите FPS снова.";
-            return _process.ExitCode == 0 ? "Захват FPS завершён." : $"Захват FPS завершился с ошибкой (код {_process.ExitCode}).";
+                return L.T("Windows запретила измерение FPS. Запустите WinTweaker от имени администратора и нажмите FPS снова.");
+            return _process.ExitCode == 0 ? L.T("Захват FPS завершён.") : L.F($"Захват FPS завершился с ошибкой (код {_process.ExitCode}).");
         }
     }
 
@@ -27,7 +27,7 @@ internal sealed class PresentMonCapture : IDisposable
     {
         var executable = System.IO.Path.Combine(AppContext.BaseDirectory, "ThirdParty", "PresentMon", "PresentMon.exe");
         if (!System.IO.File.Exists(executable))
-            throw new System.IO.FileNotFoundException("В папке WinTweaker отсутствует компонент FPS. Восстановите файлы приложения.");
+            throw new System.IO.FileNotFoundException(L.T("В папке WinTweaker отсутствует компонент FPS. Восстановите файлы приложения."));
         var start = new ProcessStartInfo(executable)
         {
             UseShellExecute = false, CreateNoWindow = true,

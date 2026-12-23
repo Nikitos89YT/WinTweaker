@@ -26,25 +26,25 @@ namespace WinTweaker.Services
             get
             {
                 if (!Success)
-                    return "Не удалось выполнить очистку.";
+                    return L.T("Не удалось выполнить очистку.");
 
-                return $"Удалено файлов: {DeletedFiles}, " +
-                       $"освобождено: {FormatBytes(FreedBytes)}";
+                return L.F($"Удалено файлов: {DeletedFiles}, ") +
+                       L.F($"освобождено: {FormatBytes(FreedBytes)}");
             }
         }
 
         private static string FormatBytes(long bytes)
         {
             if (bytes < 1024)
-                return $"{bytes} Б";
+                return L.F($"{bytes} Б");
 
             if (bytes < 1024 * 1024)
-                return $"{bytes / 1024.0:F1} КБ";
+                return L.F($"{bytes / 1024.0:F1} КБ");
 
             if (bytes < 1024 * 1024 * 1024)
-                return $"{bytes / 1024.0 / 1024.0:F1} МБ";
+                return L.F($"{bytes / 1024.0 / 1024.0:F1} МБ");
 
-            return $"{bytes / 1024.0 / 1024.0 / 1024.0:F2} ГБ";
+            return L.F($"{bytes / 1024.0 / 1024.0 / 1024.0:F2} ГБ");
         }
     }
 
@@ -105,7 +105,7 @@ namespace WinTweaker.Services
             string path = Path.GetTempPath();
 
             return CleanDirectory(
-                "Временные файлы пользователя",
+                L.T("Временные файлы пользователя"),
                 path);
         }
 
@@ -170,7 +170,7 @@ namespace WinTweaker.Services
             {
                 return new CleanupResult
                 {
-                    Name = "Кэш миниатюр",
+                    Name = L.T("Кэш миниатюр"),
                     Success = true
                 };
             }
@@ -188,13 +188,13 @@ namespace WinTweaker.Services
             {
                 return new CleanupResult
                 {
-                    Name = "Кэш миниатюр",
+                    Name = L.T("Кэш миниатюр"),
                     Success = false
                 };
             }
 
             return DeleteFiles(
-                "Кэш миниатюр",
+                L.T("Кэш миниатюр"),
                 files);
         }
 
@@ -219,7 +219,7 @@ namespace WinTweaker.Services
             {
                 return new CleanupResult
                 {
-                    Name = "Кэш значков",
+                    Name = L.T("Кэш значков"),
                     Success = true
                 };
             }
@@ -237,13 +237,13 @@ namespace WinTweaker.Services
             {
                 return new CleanupResult
                 {
-                    Name = "Кэш значков",
+                    Name = L.T("Кэш значков"),
                     Success = false
                 };
             }
 
             return DeleteFiles(
-                "Кэш значков",
+                L.T("Кэш значков"),
                 files);
         }
 
@@ -345,14 +345,14 @@ namespace WinTweaker.Services
                 {
                     return new CleanupResult
                     {
-                        Name = "Корзина",
+                        Name = L.T("Корзина"),
                         Success = false
                     };
                 }
 
                 return new CleanupResult
                 {
-                    Name = "Корзина",
+                    Name = L.T("Корзина"),
                     Success = true,
                     DeletedFiles =
                         itemCountBefore > int.MaxValue
@@ -366,7 +366,7 @@ namespace WinTweaker.Services
             {
                 return new CleanupResult
                 {
-                    Name = "Корзина",
+                    Name = L.T("Корзина"),
                     Success = false
                 };
             }
@@ -393,7 +393,7 @@ namespace WinTweaker.Services
         private static CleanupPreviewResult PreviewUserTemp()
         {
             return PreviewDirectory(
-                "Временные файлы пользователя",
+                L.T("Временные файлы пользователя"),
                 Path.GetTempPath());
         }
 
@@ -424,7 +424,7 @@ namespace WinTweaker.Services
                 "Explorer");
 
             return PreviewFiles(
-                "Кэш миниатюр",
+                L.T("Кэш миниатюр"),
                 path,
                 "thumbcache_*.db");
         }
@@ -438,7 +438,7 @@ namespace WinTweaker.Services
                 "Explorer");
 
             return PreviewFiles(
-                "Кэш значков",
+                L.T("Кэш значков"),
                 path,
                 "iconcache*.db");
         }
@@ -449,7 +449,7 @@ namespace WinTweaker.Services
             {
                 Name = "Delivery Optimization",
                 EstimateAvailable = false,
-                Message = "Размер нельзя оценить без запуска очистки."
+                Message = L.T("Размер нельзя оценить без запуска очистки.")
             };
         }
 
@@ -466,15 +466,15 @@ namespace WinTweaker.Services
                 {
                     return new CleanupPreviewResult
                     {
-                        Name = "Корзина",
+                        Name = L.T("Корзина"),
                         EstimateAvailable = false,
-                        Message = "Не удалось оценить содержимое корзины."
+                        Message = L.T("Не удалось оценить содержимое корзины.")
                     };
                 }
 
                 return new CleanupPreviewResult
                 {
-                    Name = "Корзина",
+                    Name = L.T("Корзина"),
                     EstimatedFiles = info.i64NumItems > int.MaxValue
                         ? int.MaxValue
                         : (int)info.i64NumItems,
@@ -485,9 +485,9 @@ namespace WinTweaker.Services
             {
                 return new CleanupPreviewResult
                 {
-                    Name = "Корзина",
+                    Name = L.T("Корзина"),
                     EstimateAvailable = false,
-                    Message = "Не удалось оценить содержимое корзины."
+                    Message = L.T("Не удалось оценить содержимое корзины.")
                 };
             }
         }
@@ -514,8 +514,8 @@ namespace WinTweaker.Services
             catch
             {
                 result.EstimateAvailable = false;
-                result.Message = "Не удалось полностью оценить содержимое."
-                    + " Часть файлов может быть недоступна.";
+                result.Message = L.T("Не удалось полностью оценить содержимое.")
+                    + L.T(" Часть файлов может быть недоступна.");
             }
 
             return result;
@@ -544,8 +544,8 @@ namespace WinTweaker.Services
             catch
             {
                 result.EstimateAvailable = false;
-                result.Message = "Не удалось полностью оценить содержимое."
-                    + " Часть файлов может быть недоступна.";
+                result.Message = L.T("Не удалось полностью оценить содержимое.")
+                    + L.T(" Часть файлов может быть недоступна.");
             }
 
             return result;

@@ -16,6 +16,11 @@ namespace WinTweaker.Services
         public bool Compact { get; set; }
         public bool Animations { get; set; } = true;
         public bool NavigationCollapsed { get; set; }
+        public string Language { get; set; } = "ru";
+        public string[] HiddenSections { get; set; } = [];
+        public bool CloseToTray { get; set; }
+        public bool NetworkPrivacy { get; set; }
+
         internal AppSettings Copy() => (AppSettings)MemberwiseClone();
 
         public bool DarkTheme { get; set; } = true;
@@ -59,11 +64,17 @@ namespace WinTweaker.Services
         // PATH
         // =========================================================
 
-        private static readonly string SettingsDirectory =
-            Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData),
-                "WinTweaker");
+        internal static readonly string SettingsDirectory = ProfileDirectory();
+
+        private static string ProfileDirectory()
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinTweaker");
+            // QA uses a separate profile for startup, settings and history. Never accept a path.
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-TestProfile");
+            return index > 0 && index + 1 < args.Length && Guid.TryParseExact(args[index+1], "N", out var id)
+                ? Path.Combine(root, "TestProfiles", id.ToString("N")) : root;
+        }
 
         private static readonly string SettingsFile =
             Path.Combine(
@@ -100,8 +111,9 @@ namespace WinTweaker.Services
                 using var doc = JsonDocument.Parse(json);
                 Current = Parse(doc.RootElement, false);
             }
-            catch
+            catch (Exception ex)
             {
+                ErrorLog.Write("Settings",nameof(Load),ex);
                 Current =
                     new AppSettings();
             }
@@ -122,8 +134,9 @@ namespace WinTweaker.Services
 
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                ErrorLog.Write("Settings",nameof(Save),ex);
                 return false;
             }
         }
@@ -135,12 +148,12 @@ namespace WinTweaker.Services
         {
             using var stream = File.OpenRead(path);
             if (stream.Length > 65536)
-                throw new InvalidDataException("Файл настроек слишком большой.");
+                throw new InvalidDataException(L.T("Файл настроек слишком большой."));
 
             using var document = JsonDocument.Parse(stream);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("Ожидалась копия настроек WinTweaker.");
+                throw new InvalidDataException(L.T("Ожидалась копия настроек WinTweaker."));
 
             return Parse(root, true);
         }
@@ -153,20 +166,22 @@ namespace WinTweaker.Services
                     .EnumerateObject().Select(p => p.Name).ToHashSet();
                 foreach (var property in root.EnumerateObject())
                     if (!expected.Remove(property.Name))
-                        throw new InvalidDataException($"Неизвестный или повторяющийся параметр: {property.Name}.");
-                expected.ExceptWith(["Overlay", "ThemeMode", "AccentSource", "Compact", "Animations", "NavigationCollapsed"]);
-                if (expected.Count != 0) throw new InvalidDataException("Неполная копия настроек.");
+                        throw new InvalidDataException(L.F($"Неизвестный или повторяющийся параметр: {property.Name}."));
+                expected.ExceptWith(["Language", "HiddenSections", "CloseToTray", "NetworkPrivacy", "Overlay", "ThemeMode", "AccentSource", "Compact", "Animations", "NavigationCollapsed"]);
+                if (expected.Count != 0) throw new InvalidDataException(L.T("Неполная копия настроек."));
             }
             var value = root.Deserialize<AppSettings>() ?? throw new InvalidDataException();
+            if (value.Language != "en") value.Language = "ru";
+            value.HiddenSections = (value.HiddenSections ?? []).Intersect(Sections.Optional.Keys).ToArray();
             if (value.AccentColor is not ("Blue" or "Purple" or "Green" or "Orange" or "Red") &&
                 !OverlayOptions.IsColor(value.AccentColor))
             {
-                if (backup) throw new InvalidDataException("Недопустимый цвет.");
+                if (backup) throw new InvalidDataException(L.T("Недопустимый цвет."));
                 value.AccentColor = "Blue";
             }
             if (!double.IsFinite(value.UiScale) || value.UiScale <= 0)
             {
-                if (backup) throw new InvalidDataException("Недопустимый масштаб.");
+                if (backup) throw new InvalidDataException(L.T("Недопустимый масштаб."));
                 value.UiScale = 1;
             }
             if (!root.TryGetProperty("ThemeMode", out _) || value.ThemeMode is not ("Dark" or "Light" or "System"))

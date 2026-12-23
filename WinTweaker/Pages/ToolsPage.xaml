@@ -1,6 +1,6 @@
 <Page x:Class="WinTweaker.Pages.ToolsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="{DynamicResource ThemeWindow}">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -10,17 +10,30 @@
 
             <!-- HEADER -->
 
-            <TextBlock Text="Инструменты"
+            <TextBlock Text="{loc:Tr 'Инструменты'}"
                        FontSize="28"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource ThemeText}"/>
 
-            <TextBlock Text="Диагностика и обслуживание Windows."
+            <TextBlock Text="{loc:Tr 'Диагностика и обслуживание Windows.'}"
                        FontSize="14"
                        Foreground="{DynamicResource ThemeMuted}"
                        Margin="0,7,0,30"/>
 
 
+            <Border Style="{DynamicResource CardStyle}" Margin="0,0,0,18">
+             <StackPanel>
+              <TextBlock Text="{loc:Tr 'Обзор системы'}" Style="{DynamicResource SectionTitle}" Margin="0,0,0,10"/>
+              <WrapPanel>
+               <Button Content="{loc:Tr 'Процессы'}" Tag="Processes" Click="OpenToolkit" Margin="0,0,8,8"/>
+               <Button Content="{loc:Tr 'Службы'}" Tag="ServiceList" Click="OpenToolkit" Margin="0,0,8,8"/>
+               <Button Content="{loc:Tr 'Пакеты AppX'}" Tag="Packages" Click="OpenToolkit" Margin="0,0,8,8"/>
+               <Button Content="{loc:Tr 'Расширенная диагностика'}" Tag="Diagnostics" Click="OpenToolkit" Margin="0,0,8,8"/>
+               <Button Content="{loc:Tr 'Компоненты Windows'}" Tag="Components" Click="OpenToolkit" Margin="0,0,8,8"/>
+               <Button Content="{loc:Tr 'Отчёт об аккумуляторе'}" Click="BatteryReport" Margin="0,0,8,8"/>
+              </WrapPanel>
+             </StackPanel>
+            </Border>
             <!-- ================================================= -->
             <!-- DISK CHECK -->
             <!-- ================================================= -->
@@ -32,12 +45,12 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Проверка диска"
+                    <TextBlock Text="{loc:Tr 'Проверка диска'}"
                                FontSize="20"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
 
-                    <TextBlock Text="Проверка файловой системы и исправление ошибок."
+                    <TextBlock Text="{loc:Tr 'Проверка файловой системы и исправление ошибок.'}"
                                FontSize="13"
                                Foreground="{DynamicResource ThemeMuted}"
                                Margin="0,7,0,20"/>
@@ -45,14 +58,14 @@
                     <StackPanel Orientation="Horizontal">
 
                         <Button x:Name="CheckDiskButton"
-                                Content="Проверить"
+                                Content="{loc:Tr 'Проверить'}"
                                 Width="130"
                                 Height="40"
                                 Margin="0,0,10,0"
                                 Click="CheckDiskButton_Click"/>
 
                         <Button x:Name="RepairDiskButton"
-                                Content="Проверить и исправить"
+                                Content="{loc:Tr 'Проверить и исправить'}"
                                 Width="180"
                                 Height="40"
                                 Click="RepairDiskButton_Click"/>
@@ -75,12 +88,12 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Проверка Windows"
+                    <TextBlock Text="{loc:Tr 'Проверка Windows'}"
                                FontSize="20"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
 
-                    <TextBlock Text="Проверка и восстановление системных компонентов Windows."
+                    <TextBlock Text="{loc:Tr 'Проверка и восстановление системных компонентов Windows.'}"
                                FontSize="13"
                                Foreground="{DynamicResource ThemeMuted}"
                                Margin="0,7,0,20"/>
@@ -130,18 +143,18 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Комплексная проверка Windows"
+                    <TextBlock Text="{loc:Tr 'Комплексная проверка Windows'}"
                                FontSize="20"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
 
-                    <TextBlock Text="Последовательно выполняет DISM и SFC."
+                    <TextBlock Text="{loc:Tr 'Последовательно выполняет DISM и SFC.'}"
                                FontSize="13"
                                Foreground="{DynamicResource ThemeMuted}"
                                Margin="0,7,0,20"/>
 
                     <Button x:Name="FullRepairButton"
-                            Content="Запустить комплексную проверку"
+                            Content="{loc:Tr 'Запустить комплексную проверку'}"
                             Width="230"
                             Height="40"
                             HorizontalAlignment="Left"
@@ -165,13 +178,13 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Вывод операции"
+                    <TextBlock Text="{loc:Tr 'Вывод операции'}"
                                FontSize="16"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource ThemeText}"/>
 
                     <TextBox x:Name="OutputTextBox"
-                             Text="Здесь будет отображаться результат выполнения операций."
+                             Text="{loc:Tr 'Здесь будет отображаться результат выполнения операций.'}"
                              Margin="0,12,0,0"
                              Height="220"
                              Background="{DynamicResource ThemeWindow}"
@@ -205,13 +218,13 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="Очистка"
+                        Text="{loc:Tr 'Очистка'}"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
 
                     <TextBlock
-                        Text="Очистка временных файлов и системных кэшей."
+                        Text="{loc:Tr 'Очистка временных файлов и системных кэшей.'}"
                         FontSize="13"
                         Foreground="{DynamicResource ThemeMuted}"
                         Margin="0,7,0,18"/>
@@ -243,7 +256,7 @@
                             VerticalAlignment="Center">
 
                             <TextBlock
-                                Text="Временные файлы пользователя"
+                                Text="{loc:Tr 'Временные файлы пользователя'}"
                                 FontSize="14"
                                 Foreground="{DynamicResource ThemeText}"/>
 
@@ -257,7 +270,7 @@
                         <Button
                             Grid.Row="0"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -286,7 +299,7 @@
                         <Button
                             Grid.Row="1"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -306,7 +319,7 @@
                                 Foreground="{DynamicResource ThemeText}"/>
 
                             <TextBlock
-                                Text="Кэш шейдеров DirectX"
+                                Text="{loc:Tr 'Кэш шейдеров DirectX'}"
                                 FontSize="11"
                                 Foreground="{DynamicResource ThemeMuted}"/>
 
@@ -315,7 +328,7 @@
                         <Button
                             Grid.Row="2"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -330,12 +343,12 @@
                             VerticalAlignment="Center">
 
                             <TextBlock
-                                Text="Кэш миниатюр"
+                                Text="{loc:Tr 'Кэш миниатюр'}"
                                 FontSize="14"
                                 Foreground="{DynamicResource ThemeText}"/>
 
                             <TextBlock
-                                Text="Эскизы изображений и видео"
+                                Text="{loc:Tr 'Эскизы изображений и видео'}"
                                 FontSize="11"
                                 Foreground="{DynamicResource ThemeMuted}"/>
 
@@ -344,7 +357,7 @@
                         <Button
                             Grid.Row="3"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -359,12 +372,12 @@
                             VerticalAlignment="Center">
 
                             <TextBlock
-                                Text="Кэш значков"
+                                Text="{loc:Tr 'Кэш значков'}"
                                 FontSize="14"
                                 Foreground="{DynamicResource ThemeText}"/>
 
                             <TextBlock
-                                Text="Кэш значков Windows"
+                                Text="{loc:Tr 'Кэш значков Windows'}"
                                 FontSize="11"
                                 Foreground="{DynamicResource ThemeMuted}"/>
 
@@ -373,7 +386,7 @@
                         <Button
                             Grid.Row="4"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -393,7 +406,7 @@
                                 Foreground="{DynamicResource ThemeText}"/>
 
                             <TextBlock
-                                Text="Кэш доставки обновлений Windows"
+                                Text="{loc:Tr 'Кэш доставки обновлений Windows'}"
                                 FontSize="11"
                                 Foreground="{DynamicResource ThemeMuted}"/>
 
@@ -402,7 +415,7 @@
                         <Button
                             Grid.Row="5"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -417,12 +430,12 @@
                             VerticalAlignment="Center">
 
                             <TextBlock
-                                Text="Корзина"
+                                Text="{loc:Tr 'Корзина'}"
                                 FontSize="14"
                                 Foreground="{DynamicResource ThemeText}"/>
 
                             <TextBlock
-                                Text="Безвозвратное удаление содержимого корзины"
+                                Text="{loc:Tr 'Безвозвратное удаление содержимого корзины'}"
                                 FontSize="11"
                                 Foreground="{DynamicResource ThemeMuted}"/>
 
@@ -431,7 +444,7 @@
                         <Button
                             Grid.Row="6"
                             Grid.Column="1"
-                            Content="Очистить"
+                            Content="{loc:Tr 'Очистить'}"
                             Width="110"
                             Height="36"
                             Margin="15,0,0,0"
@@ -462,13 +475,13 @@
                                 Grid.Column="0">
 
                                 <TextBlock
-                                    Text="Безопасная очистка"
+                                    Text="{loc:Tr 'Безопасная очистка'}"
                                     FontSize="17"
                                     FontWeight="SemiBold"
                                     Foreground="{DynamicResource ThemeText}"/>
 
                                 <TextBlock
-                                    Text="Очищает временные файлы и системные кэши. Пользовательские документы не затрагиваются."
+                                    Text="{loc:Tr 'Очищает временные файлы и системные кэши. Пользовательские документы не затрагиваются.'}"
                                     FontSize="12"
                                     Foreground="{DynamicResource ThemeMuted}"
                                     TextWrapping="Wrap"
@@ -483,14 +496,14 @@
 
                                 <Button
                                     x:Name="PreviewCleanupButton"
-                                    Content="Предпросмотр"
+                                    Content="{loc:Tr 'Предпросмотр'}"
                                     Width="140"
                                     Height="36"
                                     Margin="0,0,0,6"
                                     Click="PreviewCleanupButton_Click"/>
 
                                 <Button
-                                    Content="Запустить"
+                                    Content="{loc:Tr 'Запустить'}"
                                     Width="140"
                                     Height="42"
                                     Click="SafeCleanupButton_Click"/>
@@ -503,7 +516,7 @@
 
                     <TextBox
                         x:Name="CleanupPreviewTextBox"
-                        Text="Нажмите «Предпросмотр», чтобы оценить объём очистки без удаления файлов."
+                        Text="{loc:Tr 'Нажмите «Предпросмотр», чтобы оценить объём очистки без удаления файлов.'}"
                         Margin="0,12,0,0"
                         Height="150"
                         Background="{DynamicResource ThemeWindow}"
@@ -535,13 +548,13 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="Системные инструменты"
+                        Text="{loc:Tr 'Системные инструменты'}"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
 
                     <TextBlock
-                        Text="Быстрые системные действия и запуск встроенных компонентов Windows."
+                        Text="{loc:Tr 'Быстрые системные действия и запуск встроенных компонентов Windows.'}"
                         FontSize="13"
                         Foreground="{DynamicResource ThemeMuted}"
                         Margin="0,7,0,18"/>
@@ -575,7 +588,7 @@
                                     Foreground="{DynamicResource ThemeText}"/>
 
                                 <TextBlock
-                                    Text="Перезапускает оболочку Windows, рабочий стол и Проводник."
+                                    Text="{loc:Tr 'Перезапускает оболочку Windows, рабочий стол и Проводник.'}"
                                     FontSize="12"
                                     Foreground="{DynamicResource ThemeMuted}"
                                     Margin="0,4,15,0"/>
@@ -585,7 +598,7 @@
 
                             <Button
                                 Grid.Column="1"
-                                Content="Перезапустить"
+                                Content="{loc:Tr 'Перезапустить'}"
                                 Width="150"
                                 Height="40"
                                 VerticalAlignment="Center"
@@ -601,7 +614,7 @@
                     <!-- ================================================= -->
 
                     <TextBlock
-                        Text="Быстрый запуск"
+                        Text="{loc:Tr 'Быстрый запуск'}"
                         FontSize="15"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"
@@ -609,7 +622,7 @@
 
 
                     <TextBlock
-                        Text="Быстрый доступ к системным компонентам Windows."
+                        Text="{loc:Tr 'Быстрый доступ к системным компонентам Windows.'}"
                         FontSize="12"
                         Foreground="{DynamicResource ThemeMuted}"
                         Margin="0,0,0,14"/>
@@ -619,32 +632,32 @@
 
                         <Button
                             Tag="TaskManager"
-                            Content="Диспетчер задач"
+                            Content="{loc:Tr 'Диспетчер задач'}"
                             Width="175"
                             Height="42"
                             Margin="0,0,10,10"
                             Click="LaunchSystemComponentButton_Click"/>
 
                         <Button
-                            Content="Драйверы и устройства"
+                            Content="{loc:Tr 'Драйверы и устройства'}"
                             Width="185"
                             Height="42"
                             Margin="0,0,10,10"
                             Click="OpenDriverManagerButton_Click"/>
 
-                        <Button Content="Приложения Windows" Width="185" Height="42"
+                        <Button Content="{loc:Tr 'Приложения Windows'}" Width="185" Height="42"
                                 Margin="0,0,10,10" Click="OpenWindowsApps_Click"/>
 
                         <Button
                             Tag="DiskManagement"
-                            Content="Управление дисками"
+                            Content="{loc:Tr 'Управление дисками'}"
                             Width="180"
                             Height="42"
                             Margin="0,0,10,10"
                             Click="LaunchSystemComponentButton_Click"/>
 
                         <Button
-                            Content="Службы Windows"
+                            Content="{loc:Tr 'Службы Windows'}"
                             Width="150"
                             Height="42"
                             Margin="0,0,10,10"
@@ -652,7 +665,7 @@
 
                         <Button
                             Tag="EventViewer"
-                            Content="Просмотр событий"
+                            Content="{loc:Tr 'Просмотр событий'}"
                             Width="165"
                             Height="42"
                             Margin="0,0,10,10"
@@ -660,7 +673,7 @@
 
                         <Button
                             Tag="ResourceMonitor"
-                            Content="Монитор ресурсов"
+                            Content="{loc:Tr 'Монитор ресурсов'}"
                             Width="175"
                             Height="42"
                             Margin="0,0,10,10"
@@ -668,7 +681,7 @@
 
                         <Button
                             Tag="SystemProperties"
-                            Content="Свойства системы"
+                            Content="{loc:Tr 'Свойства системы'}"
                             Width="165"
                             Height="42"
                             Margin="0,0,10,10"
@@ -676,7 +689,7 @@
 
                         <Button
                             Tag="ControlPanel"
-                            Content="Панель управления"
+                            Content="{loc:Tr 'Панель управления'}"
                             Width="175"
                             Height="42"
                             Margin="0,0,10,10"
@@ -684,7 +697,7 @@
 
                         <Button
                             Tag="NetworkConnections"
-                            Content="Сетевые подключения"
+                            Content="{loc:Tr 'Сетевые подключения'}"
                             Width="185"
                             Height="42"
                             Margin="0,0,10,10"

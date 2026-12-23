@@ -1,7 +1,7 @@
 <Page x:Class="WinTweaker.Pages.SettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:local="clr-namespace:WinTweaker" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="{DynamicResource ThemeWindow}">
+      xmlns:local="clr-namespace:WinTweaker" xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
 
     <Page.Resources>
 
@@ -45,7 +45,7 @@
             <StackPanel Margin="0,0,0,25">
 
                 <TextBlock
-                    Text="Настройки"
+                    Text="{loc:Tr 'Настройки'}"
                     FontSize="28"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource ThemeText}"/>
@@ -63,7 +63,38 @@
             <!-- INTERFACE -->
             <!-- ================================================= -->
 
-            <Button HorizontalAlignment="Left" Content="Внешний вид и персонализация" Click="OpenAppearance" Padding="14,9" Margin="0,12,0,16"/>
+            <Border Style="{DynamicResource CardStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr 'Язык и навигация'}" Style="{DynamicResource SectionTitle}"/>
+                    <WrapPanel Margin="0,12,0,0">
+                        <ComboBox x:Name="LanguagePicker" Width="180" SelectionChanged="ChooseLanguage" Margin="0,0,14,10">
+                            <ComboBoxItem Content="{loc:Tr 'Русский'}"/>
+                            <ComboBoxItem Content="English"/>
+                        </ComboBox>
+                        <TextBlock Text="{loc:Tr 'Перезапустите WinTweaker для смены языка.'}" Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                    </WrapPanel>
+                    <CheckBox x:Name="TrayOption" Content="{loc:Tr 'При закрытии сворачивать в системный трей'}" Click="Setting_Click"/>
+                    <TextBlock Text="{loc:Tr 'Разделы в меню и поиске'}" FontWeight="SemiBold" Margin="0,4,0,10"/>
+                    <WrapPanel x:Name="NavigationOptions"/>
+                    <Button HorizontalAlignment="Left" Content="{loc:Tr 'Показать все разделы'}" Click="ShowAll"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr 'Обновления и журнал ошибок'}" Style="{DynamicResource SectionTitle}"/>
+                    <TextBlock Text="{loc:Tr 'Запрос к GitHub выполняется вручную. Ошибки хранятся только на этом ПК.'}" TextWrapping="Wrap" Style="{DynamicResource Caption}" Margin="0,6,0,12"/>
+                    <WrapPanel>
+                        <Button x:Name="CheckButton" Content="{loc:Tr 'Проверить обновления'}" Click="CheckUpdates" Margin="0,0,8,8"/>
+                        <Button Content="{loc:Tr 'Журнал ошибок'}" Click="ViewLog" Margin="0,0,8,8"/>
+                        <Button Content="{loc:Tr 'Экспорт TXT'}" Click="ExportLog" Margin="0,0,8,8"/>
+                        <Button Content="{loc:Tr 'Очистить журнал'}" Click="ClearLog" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    <WrapPanel x:Name="ReleaseLinks"/>
+                    <TextBox x:Name="LogView" Foreground="{DynamicResource ThemeText}" Background="{DynamicResource ThemeControl}" BorderBrush="{DynamicResource ThemeBorder}" Padding="8" SelectionBrush="{DynamicResource AccentBrush}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"/>
+                </StackPanel>
+            </Border>
+            <Button HorizontalAlignment="Left" Content="{loc:Tr 'Внешний вид и персонализация'}" Click="OpenAppearance" Padding="14,9" Margin="0,12,0,16"/>
 
 
             <!-- ================================================= -->
@@ -79,13 +110,13 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="Поведение"
+                        Text="{loc:Tr 'Поведение'}"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
 
                     <TextBlock
-                        Text="Как WinTweaker должен выполнять действия."
+                        Text="{loc:Tr 'Как WinTweaker должен выполнять действия.'}"
                         FontSize="13"
                         Foreground="{DynamicResource ThemeMuted}"
                         Margin="0,7,0,20"/>
@@ -93,17 +124,17 @@
 
                     <CheckBox Click="Setting_Click"
                         x:Name="ConfirmDangerousActionsCheckBox"
-                        Content="Показывать подтверждение перед потенциально опасными действиями"/>
+                        Content="{loc:Tr 'Показывать подтверждение перед потенциально опасными действиями'}"/>
 
 
                     <CheckBox Click="Setting_Click"
                         x:Name="RunAsAdministratorCheckBox"
-                        Content="Запрашивать права администратора при запуске"/>
+                        Content="{loc:Tr 'Запрашивать права администратора при запуске'}"/>
 
 
                     <CheckBox Click="Setting_Click"
                         x:Name="ShowNotificationsCheckBox"
-                        Content="Показывать уведомления"/>
+                        Content="{loc:Tr 'Показывать уведомления'}"/>
 
                 </StackPanel>
 
@@ -123,13 +154,13 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="Автозагрузка"
+                        Text="{loc:Tr 'Автозагрузка'}"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
 
                     <TextBlock
-                        Text="Настройки отображения страницы автозагрузки."
+                        Text="{loc:Tr 'Настройки отображения страницы автозагрузки.'}"
                         FontSize="13"
                         Foreground="{DynamicResource ThemeMuted}"
                         Margin="0,7,0,20"/>
@@ -137,17 +168,17 @@
 
                     <CheckBox Click="Setting_Click"
                         x:Name="SaveStartupColumnsCheckBox"
-                        Content="Сохранять ширину колонок"/>
+                        Content="{loc:Tr 'Сохранять ширину колонок'}"/>
 
 
                     <CheckBox Click="Setting_Click"
                         x:Name="SaveStartupColumnOrderCheckBox"
-                        Content="Сохранять порядок колонок"/>
+                        Content="{loc:Tr 'Сохранять порядок колонок'}"/>
 
 
                     <CheckBox Click="Setting_Click"
                         x:Name="ShowSystemStartupItemsCheckBox"
-                        Content="Показывать системные записи"/>
+                        Content="{loc:Tr 'Показывать системные записи'}"/>
 
                 </StackPanel>
 
@@ -167,13 +198,13 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="Безопасность"
+                        Text="{loc:Tr 'Безопасность'}"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
 
                     <TextBlock
-                        Text="Дополнительная защита перед изменениями системы."
+                        Text="{loc:Tr 'Дополнительная защита перед изменениями системы.'}"
                         FontSize="13"
                         Foreground="{DynamicResource ThemeMuted}"
                         Margin="0,7,0,20"/>
@@ -181,12 +212,12 @@
 
                     <CheckBox Click="Setting_Click"
                         x:Name="CreateRestorePointCheckBox"
-                        Content="Создавать точку восстановления перед применением твиков"/>
+                        Content="{loc:Tr 'Создавать точку восстановления перед применением твиков'}"/>
 
 
                     <CheckBox Click="Setting_Click"
                         x:Name="BackupBeforeChangesCheckBox"
-                        Content="Сохранять предыдущие настройки WinTweaker перед изменением"/>
+                        Content="{loc:Tr 'Сохранять предыдущие настройки WinTweaker перед изменением'}"/>
 
 
                     <Border
@@ -198,7 +229,7 @@
                         Margin="0,5,0,0">
 
                         <TextBlock
-                            Text="Копия settings.previous.json хранится рядом с settings.json. Её можно импортировать во вкладке «Восстановление»."
+                            Text="{loc:Tr 'Копия settings.previous.json хранится рядом с settings.json. Её можно импортировать во вкладке «Восстановление».'}"
                             FontSize="12"
                             Foreground="{DynamicResource ThemeMuted}"
                             TextWrapping="Wrap"/>
@@ -223,7 +254,7 @@
                 <StackPanel>
 
                     <TextBlock
-                        Text="О программе"
+                        Text="{loc:Tr 'О программе'}"
                         FontSize="20"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
@@ -238,7 +269,7 @@
 
 
                     <TextBlock
-                        Text="Системная утилита для Windows"
+                        Text="{loc:Tr 'Системная утилита для Windows'}"
                         FontSize="13"
                         Foreground="{DynamicResource ThemeMuted}"/>
 
@@ -263,7 +294,7 @@
                         <StackPanel>
 
                             <TextBlock
-                                Text="Разработчики"
+                                Text="{loc:Tr 'Разработчики'}"
                                 FontSize="14"
                                 FontWeight="SemiBold"
                                 Foreground="{DynamicResource ThemeText}"
@@ -271,14 +302,14 @@
 
 
                             <TextBlock
-                                Text="Автор-кодер: Fifiv"
+                                Text="{loc:Tr 'Автор-кодер: Fifiv'}"
                                 FontSize="13"
                                 Foreground="{DynamicResource ThemeText}"
                                 Margin="0,0,0,5"/>
 
 
                             <TextBlock
-                                Text="Соавтор: Moment1k"
+                                Text="{loc:Tr 'Соавтор: Moment1k'}"
                                 FontSize="13"
                                 Foreground="{DynamicResource ThemeText}"/>
 
@@ -298,7 +329,7 @@
                         Margin="0,0,0,15">
 
                         <TextBlock
-                            Text="© Авторские права на WinTweaker принадлежат Fifiv."
+                            Text="{loc:Tr '© Авторские права на WinTweaker принадлежат Fifiv.'}"
                             FontSize="13"
                             Foreground="{DynamicResource ThemeMuted}"
                             TextWrapping="Wrap"/>
@@ -307,7 +338,7 @@
 
 
                     <Button
-                        Content="Открыть файл настроек"
+                        Content="{loc:Tr 'Открыть файл настроек'}"
                         Width="190"
                         Height="40"
                         HorizontalAlignment="Left"
@@ -329,7 +360,7 @@
 
                 <Button
                     x:Name="ResetSettingsButton"
-                    Content="Сбросить"
+                    Content="{loc:Tr 'Сбросить'}"
                     Width="130"
                     Height="42"
                     Margin="0,0,10,0"
@@ -338,7 +369,7 @@
 
                 <Button
                     x:Name="SaveSettingsButton"
-                    Content="Сохранить настройки"
+                    Content="{loc:Tr 'Сохранить настройки'}"
                     Width="190"
                     Height="42"
                     Click="SaveSettingsButton_Click"/>

@@ -31,9 +31,9 @@ internal static class DriverExportService
         try
         {
             if (string.IsNullOrWhiteSpace(parentFolder) || !Directory.Exists(parentFolder))
-                return new(DriverExportStatus.Failed, null, null, "Недопустимая родительская папка.");
+                return new(DriverExportStatus.Failed, null, null, L.T("Недопустимая родительская папка."));
             if (!isAdministrator)
-                return new(DriverExportStatus.NeedsAdministrator, null, null, "Для экспорта требуются права администратора.");
+                return new(DriverExportStatus.NeedsAdministrator, null, null, L.T("Для экспорта требуются права администратора."));
 
             destination = Path.Combine(Path.GetFullPath(parentFolder), "DriverBackup-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(destination);
@@ -74,7 +74,7 @@ internal static class DriverExportService
 
     private static async Task<(int ExitCode, string Detail)> RunAsync(ProcessStartInfo info)
     {
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Не удалось запустить pnputil.");
+        using var process = Process.Start(info) ?? throw new InvalidOperationException(L.T("Не удалось запустить pnputil."));
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();

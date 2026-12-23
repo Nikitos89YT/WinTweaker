@@ -12,6 +12,9 @@ internal static class AppDialogs
     public static MessageBoxResult Show(Window? owner, string text, string title, MessageBoxButton buttons,
         MessageBoxImage icon, MessageBoxResult defaultResult = MessageBoxResult.None)
     {
+        if (icon == MessageBoxImage.Error) ErrorLog.Write("UI",nameof(AppDialogs),null);
+        text = L.T(text);
+        title = L.T(title);
         if (buttons == MessageBoxButton.YesNo && !SettingsService.Current.ConfirmDangerousActions)
             return MessageBoxResult.Yes;
         if (buttons == MessageBoxButton.OK && icon == MessageBoxImage.Information && !SettingsService.Current.ShowNotifications)
@@ -53,8 +56,8 @@ internal static class AppDialogs
             b.Click+=(_,_)=>{result=choice;dialog.Close();};
             actions.Children.Add(b);
         }
-        if(confirm)Add(yes?"Нет":"Отмена",result,false);
-        Add(yes?"Да":"ОК",yes?MessageBoxResult.Yes:MessageBoxResult.OK,true);
+        if(confirm)Add(yes?L.T("Нет"):L.T("Отмена"),result,false);
+        Add(yes?L.T("Да"):L.T("ОК"),yes?MessageBoxResult.Yes:MessageBoxResult.OK,true);
         content.Children.Add(actions);
         dialog.Content=content;
         dialog.ShowDialog();

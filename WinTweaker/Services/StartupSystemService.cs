@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -26,6 +25,8 @@ namespace WinTweaker.Services
         public bool IsCritical { get; set; }
 
         public string DisplayName => Name;
+        public string Details { get; init; } = "";
+        public string TaskState { get; init; } = "";
     }
 
     public static class StartupSystemService
@@ -85,7 +86,7 @@ namespace WinTweaker.Services
                                 @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell",
 
                             StatusText =
-                                "🔒 Системный",
+                                L.T("🔒 Системный"),
 
                             CanEdit =
                                 false,
@@ -124,7 +125,7 @@ namespace WinTweaker.Services
                                 @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit",
 
                             StatusText =
-                                "🔒 Системный",
+                                L.T("🔒 Системный"),
 
                             CanEdit =
                                 false,
@@ -182,7 +183,7 @@ namespace WinTweaker.Services
                         @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit",
 
                     StatusText =
-                        "🔒 Системный",
+                        L.T("🔒 Системный"),
 
                     CanEdit =
                         false,
@@ -205,113 +206,61 @@ namespace WinTweaker.Services
         /// Получает задачи Планировщика, имеющие LogonTrigger.
         /// Не зависит от языка Windows.
         /// </summary>
-        public static List<StartupSystemItem> GetLogonTasks()
+        public static List<StartupSystemItem> GetLogonTasks() =>
+            GetLogonTasksAsync(default).GetAwaiter().GetResult();
+
+        internal static async Task<List<StartupSystemItem>> GetLogonTasksAsync(CancellationToken token)
         {
-            var result =
-                new List<StartupSystemItem>();
-
-            try
-            {
-                string script = @"
-$tasks = Get-ScheduledTask -ErrorAction SilentlyContinue
-
-$result = foreach ($task in $tasks) {
-
-    $actions = @(
-        $task.Actions |
-        ForEach-Object {
-
-            $execute = [string]$_.Execute
-            $arguments = [string]$_.Arguments
-
-            if ([string]::IsNullOrWhiteSpace($arguments)) {
-                $execute
-            }
-            else {
-                $execute + ' ' + $arguments
-            }
-        }
-    )
-
-    $index = 0
-    foreach ($trigger in $task.Triggers) {
-        $index++
-        if ($trigger.CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger') { continue }
-        [PSCustomObject]@{
-        Index = $index
-        Enabled = [bool]$trigger.Enabled
-        Author = [string]$task.Author
-        TaskName = [string]$task.TaskName
-        TaskPath = [string]$task.TaskPath
-        State    = [string]$task.State
-        Action   = ($actions -join ' | ')
-        }
-    }
-}
-
-if ($null -eq $result) {
-    '[]'
-}
-else {
-    $result | ConvertTo-Json -Compress -Depth 5
-}
-";
-
-                string output =
-                    RunPowerShellEncoded(script);
-
-                if (string.IsNullOrWhiteSpace(output))
-                    return result;
-
-                // На случай, если PowerShell вернул
-                // лишние пробелы/переводы строк.
-                output =
-                    output.Trim();
-
-                if (string.IsNullOrWhiteSpace(output))
-                    return result;
-
-                using JsonDocument document =
-                    JsonDocument.Parse(output);
-
-                JsonElement root =
-                    document.RootElement;
-
-                // -----------------------------------------------------
-                // Несколько задач
-                // -----------------------------------------------------
-
-                if (root.ValueKind ==
-                    JsonValueKind.Array)
-                {
-                    foreach (JsonElement element
-                             in root.EnumerateArray())
-                    {
-                        AddLogonTask(
-                            result,
-                            element);
+            const string script = """
+                function FormatTime($time) {
+                    if ($time -and $time.Year -gt 1900) { $time.ToString('yyyy-MM-dd HH:mm:ss') }
+                }
+                $items = foreach ($task in Get-ScheduledTask) {
+                    if ($task.Triggers.CimClass.CimClassName -notcontains 'MSFT_TaskLogonTrigger') { continue }
+                    $info = $null
+                    try { $info = Get-ScheduledTaskInfo -InputObject $task } catch { }
+                    $actions = foreach ($a in $task.Actions) {
+                        if ($a.Execute) { [string]$a.Execute }
+                        else { [string]$a.CimClass.CimClassName }
+                    }
+                    $triggers = foreach ($t in $task.Triggers) {
+                        $type = $t.CimClass.CimClassName -replace '^MSFT_Task','' -replace 'Trigger$',''
+                        if (!$t.Enabled) { $type += ' (off)' }
+                        if ($t.StartBoundary) { $type += ' ' + $t.StartBoundary }
+                        $type
+                    }
+                    $index = 0
+                    foreach ($t in $task.Triggers) {
+                        $index++
+                        if ($t.CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger') { continue }
+                        [PSCustomObject]@{
+                            Index = $index
+                            Enabled = [bool]$t.Enabled
+                            Author = [string]$task.Author
+                            TaskName = [string]$task.TaskName
+                            TaskPath = [string]$task.TaskPath
+                            State = [string]$task.State
+                            Description = [string]$task.Description
+                            Action = $actions -join ' | '
+                            Triggers = $triggers -join ' | '
+                            Last = FormatTime $info.LastRunTime
+                            Result = $(if ($null -ne $info.LastTaskResult) { '0x{0:X8}' -f $info.LastTaskResult })
+                            Next = FormatTime $info.NextRunTime
+                        }
                     }
                 }
+                ConvertTo-Json -InputObject @($items) -Compress
+                """;
+            var output = await InventoryQuery.ReadAsync(script, token).ConfigureAwait(false);
+            return ParseTasks(output);
+        }
 
-                // -----------------------------------------------------
-                // Одна задача
-                // -----------------------------------------------------
-
-                else if (root.ValueKind ==
-                         JsonValueKind.Object)
-                {
-                    AddLogonTask(
-                        result,
-                        root);
-                }
-            }
-            catch
-            {
-                // Если Планировщик недоступен или
-                // PowerShell вернул некорректные данные,
-                // просто возвращаем пустой список.
-            }
-
+        internal static List<StartupSystemItem> ParseTasks(string output)
+        {
+            using var document = JsonDocument.Parse(output);
+            var result = new List<StartupSystemItem>();
+            foreach (var element in document.RootElement.EnumerateArray())
+                AddLogonTask(result, element);
             return result;
         }
 
@@ -334,14 +283,13 @@ else {
                     element,
                     "State");
 
-            string action =
-                GetJsonString(
-                    element,
-                    "Action");
+            string action = string.Join(" | ", GetJsonString(element,"Action")
+                .Split(" | ",StringSplitOptions.RemoveEmptyEntries)
+                .Select(TaskLibrary.ExecutablePath));
 
             if (string.IsNullOrWhiteSpace(taskName))
                 taskName =
-                    "Неизвестная задача";
+                    L.T("Неизвестная задача");
 
             if (string.IsNullOrWhiteSpace(taskPath))
                 taskPath =
@@ -355,33 +303,42 @@ else {
                     "Disabled",
                     StringComparison.OrdinalIgnoreCase);
 
+            string Field(string name) =>
+                string.IsNullOrWhiteSpace(GetJsonString(element, name)) ? "—" : GetJsonString(element, name);
+            string details = L.F($"Состояние задачи · {Field("State")}    Автор · {Field("Author")}\n") +
+                L.F($"Описание · {Field("Description")}\nТриггеры · {Field("Triggers")}\n") +
+                L.F($"Последний запуск · {Field("Last")}    Код · {Field("Result")}\n") +
+                L.F($"Следующий запуск · {Field("Next")}\nДействия без аргументов · {Field("Action")}");
             int index = element.GetProperty("Index").GetInt32();
             bool enabled = element.GetProperty("Enabled").GetBoolean();
             result.Add(
                 new StartupSystemItem
                 {
                     Name =
-                        $"Планировщик → {taskName}",
+                        L.F($"Планировщик → {taskName}"),
 
                     Value =
                         string.IsNullOrWhiteSpace(action)
-                            ? "Команда не определена"
+                            ? L.T("Команда не определена")
                             : action,
 
                     Source =
-                        "Планировщик задач",
+                        L.T("Планировщик задач"),
 
                     Location =
                         fullTaskPath,
 
                     StatusText =
                         disabled || !enabled
-                            ? "🟠 Отключено"
-                            : "🟣 При входе",
+                            ? L.T("🟠 Отключено")
+                            : L.T("🟣 При входе"),
 
                     LogonIndex = index,
+                    Details = details,
+                    TaskState = state,
                     Enabled = enabled && !disabled,
-                    CanEdit = !disabled && IsEditableTask(fullTaskPath, GetJsonString(element, "Author")),
+                    CanEdit = (state is "Ready" or "Running" or "Queued") &&
+                        IsEditableTask(fullTaskPath, GetJsonString(element, "Author")),
 
                     IsCritical =
                         false
@@ -402,14 +359,17 @@ else {
             dynamic task = folder.GetTask(path[(split + 1)..]);
             dynamic definition = task.Definition;
             if (!task.Enabled || !IsEditableTask((string)task.Path, (string?)definition.RegistrationInfo.Author ?? ""))
-                throw new InvalidOperationException("Задача защищена или отключена целиком.");
+                throw new InvalidOperationException(L.T("Задача защищена или отключена целиком."));
             dynamic trigger = definition.Triggers[index];
-            if ((int)trigger.Type != 9)
-                throw new InvalidOperationException("Триггер изменился. Обновите список.");
+            if ((int)trigger.Type != 9 || (bool)trigger.Enabled == enabled)
+                throw new InvalidOperationException(L.T("Триггер изменился. Обновите список."));
             trigger.Enabled = enabled;
             // TASK_UPDATE | TASK_DONT_ADD_PRINCIPAL_ACE | TASK_IGNORE_REGISTRATION_TRIGGERS
             folder.RegisterTaskDefinition(task.Name, definition, 4 | 16 | 32, null, null,
                 definition.Principal.LogonType, null);
+            dynamic updated = folder.GetTask(path[(split + 1)..]).Definition.Triggers[index];
+            if ((int)updated.Type != 9 || (bool)updated.Enabled != enabled)
+                throw new InvalidOperationException(L.T("Не удалось подтвердить состояние триггера."));
         }
 
         // =========================================================
@@ -453,69 +413,6 @@ else {
             catch
             {
                 return false;
-            }
-        }
-
-        // =========================================================
-        // POWERSHELL — ENCODED COMMAND
-        // =========================================================
-
-        private static string RunPowerShellEncoded(
-            string script)
-        {
-            try
-            {
-                byte[] scriptBytes =
-                    Encoding.Unicode.GetBytes(
-                        script);
-
-                string encodedCommand =
-                    Convert.ToBase64String(
-                        scriptBytes);
-
-                using var process =
-                    new Process();
-
-                process.StartInfo =
-                    new ProcessStartInfo
-                    {
-                        FileName =
-                            "powershell.exe",
-
-                        Arguments =
-                            "-NoProfile " +
-                            "-ExecutionPolicy Bypass " +
-                            "-EncodedCommand " +
-                            encodedCommand,
-
-                        UseShellExecute =
-                            false,
-
-                        CreateNoWindow =
-                            true,
-
-                        RedirectStandardOutput =
-                            true,
-
-                        RedirectStandardError =
-                            true,
-
-                        StandardOutputEncoding =
-                            Encoding.UTF8
-                    };
-
-                process.Start();
-
-                string output =
-                    process.StandardOutput.ReadToEnd();
-
-                process.WaitForExit();
-
-                return output.Trim();
-            }
-            catch
-            {
-                return string.Empty;
             }
         }
 

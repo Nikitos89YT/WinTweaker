@@ -11,6 +11,12 @@ namespace WinTweaker.Pages
         public SettingsPage()
         {
             InitializeComponent();
+            foreach (var pair in Sections.Optional)
+            {
+                var item = new CheckBox { Content = L.T(pair.Value), Tag = pair.Key, Margin = new Thickness(0,0,16,12) };
+                item.Click += Setting_Click;
+                NavigationOptions.Children.Add(item);
+            }
 
             Loaded += SettingsPage_Loaded;
         }
@@ -28,9 +34,27 @@ namespace WinTweaker.Pages
         }
 
 
+        private bool loading;
+        private void ChooseLanguage(object sender, SelectionChangedEventArgs e)
+        {
+            if (IsLoaded && !loading) Setting_Click(sender,e);
+        }
+
+        private void ShowAll(object sender, RoutedEventArgs e)
+        {
+            foreach (var item in NavigationOptions.Children.OfType<CheckBox>()) item.IsChecked = true;
+            Setting_Click(sender,e);
+        }
+
         private void LoadSettingsToInterface()
         {
             var settings = SettingsService.Current;
+            loading = true;
+            LanguagePicker.SelectedIndex = settings.Language == "en" ? 1 : 0;
+            TrayOption.IsChecked = settings.CloseToTray;
+            foreach (var item in NavigationOptions.Children.OfType<CheckBox>())
+                item.IsChecked = Sections.Visible((string)item.Tag);
+            loading = false;
             ConfirmDangerousActionsCheckBox.IsChecked = settings.ConfirmDangerousActions;
             RunAsAdministratorCheckBox.IsChecked = settings.RunAsAdministrator;
             ShowNotificationsCheckBox.IsChecked = settings.ShowNotifications;
@@ -46,6 +70,10 @@ namespace WinTweaker.Pages
         private void Setting_Click(object sender, RoutedEventArgs e)
         {
             var settings = SettingsService.Current.Copy();
+            settings.Language = LanguagePicker.SelectedIndex == 1 ? "en" : "ru";
+            settings.CloseToTray = TrayOption.IsChecked == true;
+            settings.HiddenSections = NavigationOptions.Children.OfType<CheckBox>().Where(item => item.IsChecked != true)
+                .Select(item => (string)item.Tag).ToArray();
             settings.ConfirmDangerousActions = ConfirmDangerousActionsCheckBox.IsChecked == true;
             settings.RunAsAdministrator = RunAsAdministratorCheckBox.IsChecked == true;
             settings.ShowNotifications = ShowNotificationsCheckBox.IsChecked == true;
@@ -54,8 +82,69 @@ namespace WinTweaker.Pages
             settings.ShowSystemStartupItems = ShowSystemStartupItemsCheckBox.IsChecked == true;
             settings.CreateRestorePointBeforeChanges = CreateRestorePointCheckBox.IsChecked == true;
             settings.BackupBeforeChanges = BackupBeforeChangesCheckBox.IsChecked == true;
-            try { SettingsService.ApplyBackup(settings); }
-            catch(Exception ex) { LoadSettingsToInterface(); MessageBox.Show(ex.Message,"Ошибка сохранения"); }
+            try { SettingsService.ApplyBackup(settings); ApplySettingsToWindow(); }
+            catch(Exception ex) { LoadSettingsToInterface(); MessageBox.Show(ex.Message,L.T("Ошибка сохранения")); }
+        }
+
+        private async void CheckUpdates(object sender, RoutedEventArgs args)
+        {
+            CheckButton.IsEnabled = false;
+            UpdateStatus.Text = L.T("Проверка…");
+            ReleaseLinks.Children.Clear();
+            try
+            {
+                var releases = await Releases.CheckAsync();
+                UpdateStatus.Text = L.T(releases.Length == 0 ? "Новых версий нет." : "Открыть страницу релиза на GitHub");
+                foreach (var release in releases)
+                {
+                    var link = new Button { Content = L.T(release.Preview ? "Предварительная" : "Стабильная") + " · " + release.Tag,
+                        Margin = new Thickness(0,8,8,0) };
+                    link.Click += (_,_) =>
+                    {
+                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(release.Url) { UseShellExecute=true })?.Dispose(); }
+                        catch (Exception ex) { ErrorLog.Write("UI", nameof(Releases), ex); UpdateStatus.Text = L.T("Не удалось открыть браузер."); }
+                    };
+                    ReleaseLinks.Children.Add(link);
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Network", nameof(Releases), ex);
+                UpdateStatus.Text = L.T(ex switch
+                {
+                    OperationCanceledException => "Время ожидания истекло. Повторите чтение.",
+                    System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests } => "GitHub ограничил запросы. Повторите позже.",
+                    System.Net.Http.HttpRequestException => "Нет связи с GitHub. Проверьте подключение.",
+                    _ => "Некорректный ответ GitHub."
+                });
+            }
+            finally { CheckButton.IsEnabled = true; }
+        }
+
+        private void ViewLog(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var text = ErrorLog.Read();
+                LogView.Text = text.Length == 0 ? L.T("Журнал пуст.") : text;
+                LogView.Visibility = Visibility.Visible;
+                LogView.ScrollToEnd();
+            }
+            catch (Exception ex) { Sharing.Failure(ex); }
+        }
+
+        private async void ExportLog(object sender, RoutedEventArgs e)
+        {
+            try { await Sharing.Export(ErrorLog.Read(), "WinTweaker-errors.txt"); }
+            catch (Exception ex) { Sharing.Failure(ex); }
+        }
+
+        private void ClearLog(object sender, RoutedEventArgs e)
+        {
+            if (AppDialogs.Show(L.T("Удалить локальный журнал ошибок?"), "WinTweaker", MessageBoxButton.OKCancel,
+                MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+            try { ErrorLog.Clear(); ViewLog(sender,e); }
+            catch (Exception ex) { Sharing.Failure(ex); }
         }
 
         private void ApplySettingsToWindow()
@@ -87,8 +176,8 @@ namespace WinTweaker.Pages
         {
             MessageBoxResult result =
                 MessageBox.Show(
-                    "Сбросить настройки WinTweaker к значениям по умолчанию?",
-                    "Сброс настроек",
+                    L.T("Сбросить настройки WinTweaker к значениям по умолчанию?"),
+                    L.T("Сброс настроек"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 
@@ -97,7 +186,7 @@ namespace WinTweaker.Pages
 
 
             try { SettingsService.ResetToDefaults(); }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка сохранения"); return; }
+            catch (Exception ex) { MessageBox.Show(ex.Message, L.T("Ошибка сохранения")); return; }
 
             LoadSettingsToInterface();
 
@@ -105,7 +194,7 @@ namespace WinTweaker.Pages
 
 
             if (SettingsService.Current.ShowNotifications) MessageBox.Show(
-                "Настройки сброшены.",
+                L.T("Настройки сброшены."),
                 "WinTweaker",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -142,7 +231,7 @@ namespace WinTweaker.Pages
             catch
             {
                 MessageBox.Show(
-                    "Не удалось открыть файл настроек.",
+                    L.T("Не удалось открыть файл настроек."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);

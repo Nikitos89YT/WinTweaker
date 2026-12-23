@@ -18,11 +18,11 @@ public partial class RestoreCenterPage : Page
         UndoGameModeButton.IsEnabled = GameModeService.HasUndo();
         UndoDisplayButton.IsEnabled = DisplayService.HasSavedOriginalMode();
         GameStatus.Text = UndoGameModeButton.IsEnabled
-            ? "Можно отменить последнее изменение даже после перезапуска."
-            : "Нет сохранённого изменения.";
+            ? L.T("Можно отменить последнее изменение даже после перезапуска.")
+            : L.T("Нет сохранённого изменения.");
         DisplayStatus.Text = UndoDisplayButton.IsEnabled
-            ? "Исходное разрешение доступно до закрытия WinTweaker."
-            : "В этом сеансе исходное разрешение не сохранено.";
+            ? L.T("Исходное разрешение доступно до закрытия WinTweaker.")
+            : L.T("В этом сеансе исходное разрешение не сохранено.");
     }
 
     private async void CreatePoint_Click(object sender, RoutedEventArgs e)
@@ -30,7 +30,7 @@ public partial class RestoreCenterPage : Page
         CreatePointButton.IsEnabled = false;
         PointStatus.Visibility = Visibility.Visible;
         PointStatus.SetResourceReference(ForegroundProperty, "InfoBrush");
-        PointStatus.Text = "Windows создаёт и проверяет точку восстановления…";
+        PointStatus.Text = L.T("Windows создаёт и проверяет точку восстановления…");
         try
         {
             PointStatus.Text = await RestorePointService.CreateAsync();
@@ -40,59 +40,58 @@ public partial class RestoreCenterPage : Page
         catch (Exception ex)
         {
             PointStatus.SetResourceReference(ForegroundProperty, "DangerBrush");
-            PointStatus.Text = $"Не удалось запросить создание точки: {ex.Message}";
+            PointStatus.Text = L.F($"Не удалось запросить создание точки: {ex.Message}");
         }
         finally { CreatePointButton.IsEnabled = true; }
     }
 
     private void OpenWizard_Click(object sender, RoutedEventArgs e) =>
-        Run("открыть мастер Windows", RestorePointService.OpenWizard);
+        Run(L.T("открыть мастер Windows"), RestorePointService.OpenWizard);
 
-    private void ExportSettings_Click(object sender, RoutedEventArgs e) => Run("экспортировать настройки", () =>
+    private void ExportSettings_Click(object sender, RoutedEventArgs e) => Run(L.T("экспортировать настройки"), () =>
     {
         var dialog = new SaveFileDialog
         {
-            Filter = "Копия настроек (*.json)|*.json", DefaultExt = ".json",
+            Filter = L.T("Копия настроек (*.json)|*.json"), DefaultExt = ".json",
             FileName = "WinTweaker-settings.json", OverwritePrompt = true
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         SettingsService.ExportBackup(dialog.FileName);
-        Show("Копия настроек сохранена.");
+        Show(L.T("Копия настроек сохранена."));
     });
 
-    private void ImportSettings_Click(object sender, RoutedEventArgs e) => Run("импортировать настройки", () =>
+    private void ImportSettings_Click(object sender, RoutedEventArgs e) => Run(L.T("импортировать настройки"), () =>
     {
-        var dialog = new OpenFileDialog { Filter = "Копия настроек (*.json)|*.json", CheckFileExists = true };
+        var dialog = new OpenFileDialog { Filter = L.T("Копия настроек (*.json)|*.json"), CheckFileExists = true };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var settings = SettingsService.ReadBackup(dialog.FileName);
-        if (!Confirm("Заменить текущие настройки WinTweaker настройками из выбранной копии?")) return;
+        if (!Confirm(L.T("Заменить текущие настройки WinTweaker настройками из выбранной копии?"))) return;
         SettingsService.ApplyBackup(settings);
         (Window.GetWindow(this) as MainWindow)?.ApplyAppSettings();
-        Show("Настройки WinTweaker восстановлены.");
+        Show(L.T("Настройки WinTweaker восстановлены."));
     });
 
-    private void UndoGameMode_Click(object sender, RoutedEventArgs e) => Run("откатить игровой режим", () =>
+    private void UndoGameMode_Click(object sender, RoutedEventArgs e) => Run(L.T("откатить игровой режим"), () =>
     {
-        if (!Confirm("Отменить последнее изменение игрового режима в WinTweaker?")) return;
+        if (!Confirm(L.T("Отменить последнее изменение игрового режима в WinTweaker?"))) return;
         Show(GameModeService.UndoLastChange()
-            ? "Предыдущее значение игрового режима восстановлено."
-            : "Откат недоступен: копия отсутствует или игровой режим уже изменился вне WinTweaker.");
+            ? L.T("Предыдущее значение игрового режима восстановлено.")
+            : L.T("Откат недоступен: копия отсутствует или игровой режим уже изменился вне WinTweaker."));
         UpdateUndoButtons();
     });
 
-    private void UndoDisplay_Click(object sender, RoutedEventArgs e) => Run("вернуть разрешение", () =>
+    private void UndoDisplay_Click(object sender, RoutedEventArgs e) => Run(L.T("вернуть разрешение"), () =>
     {
-        if (!Confirm("Вернуть исходное разрешение основного экрана?")) return;
-        Show(DisplayService.RestoreOriginalMode()
-            ? "Windows приняла запрос на возврат исходного режима экрана."
-            : "Не удалось вернуть исходное разрешение.");
+        if (!Confirm(L.T("Вернуть исходное разрешение основного экрана?"))) return;
+        if (DisplayService.RestoreOriginalMode()) Show(L.T("Исходное разрешение восстановлено."));
+        else Show(DisplayService.ResultWarning, MessageBoxImage.Warning);
         UpdateUndoButtons();
     });
 
     private void Run(string action, Action operation)
     {
         try { operation(); }
-        catch (Exception ex) { Show($"Не удалось {action}:\n{ex.Message}", MessageBoxImage.Error); }
+        catch (Exception ex) { Show(L.F($"Не удалось {action}:\n{ex.Message}"), MessageBoxImage.Error); }
     }
 
     private void Show(string message, MessageBoxImage icon = MessageBoxImage.Information) =>

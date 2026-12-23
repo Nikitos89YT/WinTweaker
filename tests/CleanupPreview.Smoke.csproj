@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="RestoreCenter/**/*.cs;DriverManager/**/*.cs" />
+    <Compile Remove="Toolkit/**/*.cs;RestoreCenter/**/*.cs;DriverManager/**/*.cs" />
     <ProjectReference Include="..\WinTweaker\WinTweaker.csproj" />
   </ItemGroup>
 </Project>

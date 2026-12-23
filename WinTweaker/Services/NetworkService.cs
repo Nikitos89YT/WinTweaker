@@ -18,7 +18,12 @@ namespace WinTweaker.Services
 
         public bool IsEnabled { get; set; }
 
-        public string DisplayName => Name;
+        internal int Number { get; set; }
+        public string DisplayName => SettingsService.Current.NetworkPrivacy ? L.T("Адаптер") + " " + Number : Name;
+        internal string Summary(bool privacy, Func<string,string> dns) =>
+            (privacy ? L.T("Адаптер") + " " + Number : Name + "\n" + Description) +
+            "\n" + L.T(IsEnabled ? "Включён" : "Отключён") +
+            (privacy ? "" : "\nDNS · " + L.T(dns(Name)));
     }
 
     public class DnsPreset
@@ -61,7 +66,7 @@ namespace WinTweaker.Services
                 "Select-Object Name, InterfaceDescription, @{Name='State';Expression={[string]$_.Status}})\"");
 
             if (string.IsNullOrWhiteSpace(output))
-                return result;
+                throw new InvalidOperationException(L.T("Ошибка чтения"));
 
             using var adapters = JsonDocument.Parse(output);
             foreach (var item in adapters.RootElement.EnumerateArray())
@@ -77,6 +82,7 @@ namespace WinTweaker.Services
 
                 result.Add(new NetworkAdapterInfo
                 {
+                    Number = result.Count + 1,
                     Name = name,
                     Description = description,
                     Status = status,
@@ -87,9 +93,13 @@ namespace WinTweaker.Services
             return result;
         }
 
+        // NetAdapter cmdlets treat -Name as a wildcard pattern. Reject ambiguous targets.
+        internal static bool LiteralAdapter(string name) =>
+            !string.IsNullOrWhiteSpace(name) && name.IndexOfAny(['*','?','[',']','`','\r','\n']) < 0;
+
         public static bool EnableAdapter(string adapterName)
         {
-            if (string.IsNullOrWhiteSpace(adapterName))
+            if (!LiteralAdapter(adapterName))
                 return false;
 
             string escapedName =
@@ -103,7 +113,7 @@ namespace WinTweaker.Services
 
         public static bool DisableAdapter(string adapterName)
         {
-            if (string.IsNullOrWhiteSpace(adapterName))
+            if (!LiteralAdapter(adapterName))
                 return false;
 
             string escapedName =
@@ -129,23 +139,23 @@ namespace WinTweaker.Services
         public static string GetCurrentDns(string? adapterName)
         {
             if (string.IsNullOrEmpty(adapterName))
-                return "Выберите сетевой адаптер";
+                return L.T("Выберите сетевой адаптер");
 
             try
             {
                 var adapter = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(
                     item => string.Equals(item.Name, adapterName, StringComparison.OrdinalIgnoreCase));
                 if (adapter == null)
-                    return "Адаптер больше не доступен";
+                    return L.T("Адаптер больше не доступен");
 
                 var addresses = adapter.GetIPProperties().DnsAddresses.Distinct().ToArray();
                 return addresses.Length == 0
-                    ? "DNS-серверы не указаны"
+                    ? L.T("DNS-серверы не указаны")
                     : string.Join(", ", addresses.Select(address => address.ToString()));
             }
             catch (NetworkInformationException)
             {
-                return "Не удалось определить DNS";
+                return L.T("Не удалось определить DNS");
             }
         }
 
@@ -155,9 +165,9 @@ namespace WinTweaker.Services
             {
                 new DnsPreset
                 {
-                    Name = "Автоматически",
+                    Name = L.T("Автоматически"),
                     Description =
-                        "Получать DNS автоматически от DHCP",
+                        L.T("Получать DNS автоматически от DHCP"),
                     PrimaryDns = "",
                     SecondaryDns = ""
                 },
@@ -166,7 +176,7 @@ namespace WinTweaker.Services
                 {
                     Name = "Cloudflare",
                     Description =
-                        "Публичный DNS Cloudflare",
+                        L.T("Публичный DNS Cloudflare"),
                     PrimaryDns = "1.1.1.1",
                     SecondaryDns = "1.0.0.1"
                 },
@@ -175,7 +185,7 @@ namespace WinTweaker.Services
                 {
                     Name = "Google",
                     Description =
-                        "Публичный DNS Google",
+                        L.T("Публичный DNS Google"),
                     PrimaryDns = "8.8.8.8",
                     SecondaryDns = "8.8.4.4"
                 },
@@ -184,7 +194,7 @@ namespace WinTweaker.Services
                 {
                     Name = "Quad9",
                     Description =
-                        "Публичный DNS Quad9",
+                        L.T("Публичный DNS Quad9"),
                     PrimaryDns = "9.9.9.9",
                     SecondaryDns = "149.112.112.112"
                 }
@@ -195,7 +205,7 @@ namespace WinTweaker.Services
             string adapterName,
             DnsPreset preset)
         {
-            if (string.IsNullOrWhiteSpace(adapterName))
+            if (!LiteralAdapter(adapterName))
                 return false;
 
             if (preset == null)
@@ -230,7 +240,12 @@ namespace WinTweaker.Services
                     $"-ServerAddresses @('{primary}','{secondary}')";
             }
 
-            return RunPowerShellCommand(command);
+            if (!RunPowerShellCommand(command)) return false;
+            if (string.IsNullOrEmpty(preset.PrimaryDns)) return true; // DHCP assignment may arrive later.
+            var observed = GetCurrentDns(adapterName).Split(", ",StringSplitOptions.RemoveEmptyEntries);
+            return observed.Where(s => System.Net.IPAddress.TryParse(s,out var ip) &&
+                ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                .SequenceEqual(new[] { preset.PrimaryDns, preset.SecondaryDns });
         }
 
         // =========================================================
@@ -277,7 +292,8 @@ namespace WinTweaker.Services
 
                 process.StartInfo = new ProcessStartInfo
                 {
-                    FileName = fileName,
+                    FileName = System.IO.Path.Combine(Environment.SystemDirectory,
+                        fileName == "powershell.exe" ? @"WindowsPowerShell\v1.0\powershell.exe" : fileName),
                     Arguments = arguments,
                     UseShellExecute = true,
                     CreateNoWindow = true,
@@ -306,7 +322,8 @@ namespace WinTweaker.Services
 
                 process.StartInfo = new ProcessStartInfo
                 {
-                    FileName = fileName,
+                    FileName = System.IO.Path.Combine(Environment.SystemDirectory,
+                        fileName == "powershell.exe" ? @"WindowsPowerShell\v1.0\powershell.exe" : fileName),
                     Arguments = arguments,
                     UseShellExecute = false,
                     CreateNoWindow = true,

@@ -1,90 +1,55 @@
-﻿using Microsoft.Win32;
-using System.Diagnostics;
+using Microsoft.Win32;
+using System.IO;
 using System.Security.Principal;
 
-namespace WinTweaker.Services
+namespace WinTweaker.Services;
+
+internal enum TestAction { None, Start, Restore }
+
+internal static class PolicySettings
 {
-    public static class TaskManagerUnlocker
+    private static readonly UserRestriction TaskManager = UserRestriction.All.Single(rule => rule.Id == "POL-01");
+    internal static readonly UserSetting Test = new("UNLOCK-002", "Тест блокировки Диспетчера задач",
+        "Unlocker", TaskManager.Path, TaskManager.ValueName, RegistryValueKind.DWord,
+        "Проверьте при следующем запуске Диспетчера задач.", Validate);
+
+    internal static IEnumerable<IChangeTarget> All => [Test];
+
+    // No generic policy editor. A pre-existing restriction, even DWORD 0, does not qualify.
+    internal static TestAction Allowed(PolicyFinding user, PolicyFinding machine, Guid? ownTest)
     {
-        private const string RegistryPath =
-            @"HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System";
+        if (user.Rule != TaskManager || machine.Rule != TaskManager || user.Conflict || machine.Conflict ||
+            user.Scope != PolicyScope.HKCU || machine.Scope != PolicyScope.HKLM || machine.State != PolicyState.Missing)
+            return TestAction.None;
+        if (user.State == PolicyState.Missing && ownTest == null) return TestAction.Start;
+        if (user.State == PolicyState.Restricted && user.Flag == 1 && ownTest != null) return TestAction.Restore;
+        return TestAction.None;
+    }
 
-        private const string DisableTaskManagerValue =
-            "DisableTaskMgr";
-
-        public static bool? IsLocked()
+    internal static void RequireLocal()
+    {
+        ManagementGuard.RequireLocal();
+        using var identity = WindowsIdentity.GetCurrent();
+        string sid = identity.User?.Value ?? throw new InvalidOperationException(L.T("Не определён пользователь."));
+        foreach (var path in new[] { @"GroupPolicy\User\Registry.pol", @"GroupPolicy\Machine\Registry.pol",
+            @"GroupPolicyUsers\S-1-5-32-544\User\Registry.pol", @"GroupPolicyUsers\S-1-5-32-545\User\Registry.pol", $@"GroupPolicyUsers\{sid}\User\Registry.pol" })
         {
-            try
-            {
-                using RegistryKey? key =
-                    Registry.CurrentUser.OpenSubKey(
-                        @"Software\Microsoft\Windows\CurrentVersion\Policies\System");
-
-                if (key == null)
-                    return false;
-
-                object? value = key.GetValue(DisableTaskManagerValue);
-
-                if (value == null)
-                    return false;
-
-                return value switch
-                {
-                    int intValue => intValue == 1,
-                    long longValue => longValue == 1,
-                    _ => null
-                };
-            }
-            catch
-            {
-                return null;
-            }
+            try { File.GetAttributes(Path.Combine(Environment.SystemDirectory, path)); }
+            catch (FileNotFoundException) { continue; }
+            catch (DirectoryNotFoundException) { continue; }
+            throw new InvalidOperationException(L.T("Найдены локальные групповые политики. Доступен только просмотр."));
         }
+    }
 
-        public static bool Unlock()
-        {
-            return RunElevatedCommand(
-                "reg.exe",
-                $"delete \"{RegistryPath}\" /v {DisableTaskManagerValue} /f");
-        }
-
-        public static bool Lock()
-        {
-            return RunElevatedCommand(
-                "reg.exe",
-                $"add \"{RegistryPath}\" /v {DisableTaskManagerValue} /t REG_DWORD /d 1 /f");
-        }
-
-        private static bool RunElevatedCommand(
-            string fileName,
-            string arguments)
-        {
-            try
-            {
-                using Process process = new Process();
-
-                process.StartInfo = new ProcessStartInfo
-                {
-                    FileName = fileName,
-                    Arguments = arguments,
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
-
-                if (!process.Start())
-                    return false;
-
-                process.WaitForExit();
-
-                return process.ExitCode == 0;
-            }
-            catch
-            {
-                // Пользователь мог нажать "Нет" в окне UAC.
-                return false;
-            }
-        }
+    private static void Validate(object? value, bool restoring)
+    {
+        RequireLocal();
+        var machine = PolicyDiagnostics.Read(TaskManager, PolicyScope.HKLM, default);
+        var user = PolicyDiagnostics.Read(TaskManager, PolicyScope.HKCU, default);
+        bool valid = restoring
+            ? value == null && user.Flag == 1 && user.Kind == RegistryValueKind.DWord
+            : value is 1 && user.Kind == null;
+        if (machine.Kind != null || !valid)
+            throw new InvalidOperationException(L.T("Состояние политики изменилось. Обновите диагностику."));
     }
 }

@@ -1,6 +1,6 @@
 <Page x:Class="WinTweaker.Pages.StartupPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="{DynamicResource ThemeWindow}">
 
     <Page.Resources>
@@ -205,16 +205,17 @@
             Margin="0,0,0,20">
 
             <TextBlock
-                Text="Автозагрузка"
+                Text="{loc:Tr 'Автозагрузка'}"
                 FontSize="28"
                 FontWeight="SemiBold"
                 Foreground="{DynamicResource ThemeText}"/>
 
             <TextBlock
-                Text="Управление программами и системными параметрами запуска Windows."
+                Text="{loc:Tr 'Управление программами и системными параметрами запуска Windows.'}"
                 FontSize="14"
                 Foreground="{DynamicResource ThemeMuted}"
                 Margin="0,6,0,0"/>
+            <TextBlock x:Name="TaskNotice" Style="{DynamicResource Caption}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
 
         </StackPanel>
 
@@ -236,24 +237,25 @@
 
 
             <DockPanel Margin="0,0,12,0">
-                <ComboBox DockPanel.Dock="Right" x:Name="StatusFilter" Width="146" SelectedIndex="0" Margin="8,0,0,0">
-                    <ComboBoxItem Content="Все записи"/><ComboBoxItem Content="Включено"/><ComboBoxItem Content="Отключено"/>
+                <ComboBox DockPanel.Dock="Right" x:Name="StatusFilter" Width="168" SelectedIndex="0" Margin="8,0,0,0">
+                    <ComboBoxItem Content="{loc:Tr 'Все записи'}"/><ComboBoxItem Content="{loc:Tr 'Включено'}"/><ComboBoxItem Content="{loc:Tr 'Отключено'}"/>
+                    <ComboBoxItem Content="{loc:Tr 'Задания входа'}"/><ComboBoxItem Content="{loc:Tr 'Выполняются'}"/><ComboBoxItem Content="{loc:Tr 'Задача отключена'}"/>
                 </ComboBox>
-                <TextBox x:Name="FindEntry" Style="{StaticResource SearchInput}" Tag="Поиск по имени или пути"/>
+                <TextBox x:Name="FindEntry" Style="{StaticResource SearchInput}" Tag="{loc:Tr 'Имя, путь, автор, триггер, код…'}"/>
             </DockPanel>
             <StackPanel
                 Grid.Column="1"
                 Orientation="Horizontal">
 
                 <Button
-                    Content="Обновить"
+                    Content="{loc:Tr 'Обновить'}"
                     Width="120"
                     Height="38"
                     Margin="0,0,10,0"
                     Click="RefreshButton_Click"/>
 
                 <Button
-                    Content="Папка автозагрузки"
+                    Content="{loc:Tr 'Папка автозагрузки'}"
                     Width="175"
                     Height="38"
                     Click="OpenStartupFolderButton_Click"/>
@@ -281,44 +283,44 @@
 
                 <DataGrid.ContextMenu>
                   <ContextMenu>
-                    <MenuItem Header="Копировать команду" Click="CopyCommandButton_Click"/>
-                    <MenuItem Header="Открыть расположение" Click="OpenLocationButton_Click"/>
+                    <MenuItem Header="{loc:Tr 'Копировать команду'}" Click="CopyCommandButton_Click"/>
+                    <MenuItem Header="{loc:Tr 'Открыть расположение'}" Click="OpenLocationButton_Click"/>
                   </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
 
                     <DataGridTextColumn
-                        Header="Название"
+                        Header="{loc:Tr 'Название'}"
                         Binding="{Binding Name}"
                         Width="220"
                         MinWidth="150"/>
 
                     <DataGridTextColumn
-                        Header="Источник"
+                        Header="{loc:Tr 'Источник'}"
                         Binding="{Binding DisplaySource}"
                         Width="160"
                         MinWidth="120"/>
 
                     <DataGridTextColumn
-                        Header="Тип"
+                        Header="{loc:Tr 'Тип'}"
                         Binding="{Binding DisplayType}"
                         Width="150"
                         MinWidth="110"/>
 
                     <DataGridTextColumn
-                        Header="Команда"
+                        Header="{loc:Tr 'Команда'}"
                         Binding="{Binding Command}"
                         Width="350"
                         MinWidth="180"/>
 
                     <DataGridTextColumn
-                        Header="Расположение"
+                        Header="{loc:Tr 'Расположение'}"
                         Binding="{Binding Location}"
                         Width="300"
                         MinWidth="180"/>
 
                     <DataGridTextColumn
-                        Header="Статус" DisplayIndex="1"
+                        Header="{loc:Tr 'Статус'}" DisplayIndex="1"
                         Binding="{Binding StatusText}"
                         Width="145"
                         MinWidth="120">
@@ -326,11 +328,11 @@
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource ThemeMuted}"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding StatusText}" Value="Включено">
+                                    <DataTrigger Binding="{Binding StatusText}" Value="{loc:Tr 'Включено'}">
                                         <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
                                     </DataTrigger>
                                     
-                                    <DataTrigger Binding="{Binding StatusText}" Value="Отключено">
+                                    <DataTrigger Binding="{Binding StatusText}" Value="{loc:Tr 'Отключено'}">
                                         <Setter Property="Foreground" Value="{DynamicResource NeutralBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -383,8 +385,8 @@
 
                     <TextBlock
                         Grid.Row="0"
-                        x:Name="SelectedNameText"
-                        Text="Ничего не выбрано"
+                        x:Name="SelectedNameText" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"
+                        Text="{loc:Tr 'Ничего не выбрано'}"
                         FontSize="18"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource ThemeText}"/>
@@ -401,7 +403,7 @@
 
                     <TextBlock
                         Grid.Row="2"
-                        x:Name="SelectedLocationText"
+                        x:Name="SelectedLocationText" TextTrimming="CharacterEllipsis" MaxHeight="35" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"
                         Text=""
                         FontSize="12"
                         Foreground="{DynamicResource ThemeMuted}"
@@ -411,7 +413,7 @@
 
                     <TextBox
                         Grid.Row="3"
-                        x:Name="SelectedCommandText"
+                        x:Name="SelectedCommandText" SelectionBrush="{DynamicResource AccentBrush}"
                         Text=""
                         IsReadOnly="True"
                         TextWrapping="Wrap"
@@ -419,7 +421,7 @@
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Auto"
                         MinHeight="70"
-                        MaxHeight="120"
+                        MaxHeight="114"
                         Margin="0,12,15,0"/>
 
                 </Grid>
@@ -432,21 +434,21 @@
 
                     <Button
                         x:Name="ToggleStartupButton"
-                        Content="Отключить"
+                        Content="{loc:Tr 'Отключить'}"
                         Width="160"
                         Height="40"
                         Margin="0,0,0,10"
                         Click="ToggleStartupButton_Click"/>
 
                     <Button
-                        Content="Копировать команду"
+                        Content="{loc:Tr 'Копировать команду'}"
                         Width="160"
                         Height="40"
                         Margin="0,0,0,10"
                         Click="CopyCommandButton_Click"/>
 
                     <Button
-                        Content="Открыть расположение"
+                        Content="{loc:Tr 'Открыть расположение'}"
                         Width="160"
                         Height="40"
                         Click="OpenLocationButton_Click"/>

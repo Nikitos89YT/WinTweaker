@@ -8,9 +8,12 @@ namespace WinTweaker
         protected override void OnStartup(
             StartupEventArgs e)
         {
+            if (ShutdownWorker.TryRun(e.Args, out var exitCode)) { Shutdown(exitCode); return; }
+            ErrorLog.Attach(this);
             // Загружаем сохранённые настройки
             // до открытия главного окна.
             SettingsService.Load();
+            L.Initialize();
 
             using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
             if (SettingsService.Current.RunAsAdministrator &&
@@ -28,7 +31,7 @@ namespace WinTweaker
                     return;
                 }
                 catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
-                catch (Exception ex) { MessageBox.Show(ex.Message, "Запуск с правами администратора"); }
+                catch (Exception ex) { MessageBox.Show(ex.Message, L.T("Запуск с правами администратора")); }
             }
             base.OnStartup(e);
         }

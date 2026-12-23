@@ -12,6 +12,7 @@ namespace WinTweaker.Pages
     public partial class StartupPage : Page
     {
         private StartupItem? _selectedItem;
+        private bool _changingTask;
 
         public StartupPage()
         {
@@ -28,7 +29,7 @@ namespace WinTweaker.Pages
             StartupDataGrid.ColumnReordered += (_, _) => SaveColumnLayout();
             StartupDataGrid.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,
                 new System.Windows.Controls.Primitives.DragCompletedEventHandler((_, _) => SaveColumnLayout()), true);
-            Unloaded += (_, _) => SaveColumnLayout();
+            Unloaded += (_, _) => { _loading?.Cancel(); SaveColumnLayout(); };
         }
 
         // =========================================================
@@ -92,38 +93,73 @@ namespace WinTweaker.Pages
             if (StartupDataGrid.ItemsSource == null) return;
             string query = FindEntry.Text.Trim();
             int status = StatusFilter.SelectedIndex;
-            StartupDataGrid.Items.Filter = x => x is StartupItem i &&
-                (status == 0 || (status == 1) == i.IsEnabled) &&
-                $"{i.Name} {i.DisplaySource} {i.Command} {i.Location}".Contains(query, StringComparison.CurrentCultureIgnoreCase);
+            StartupDataGrid.Items.Filter = x => x is StartupItem i && i.Matches(query, status);
         }
 
-        private int _loadId;
+        private CancellationTokenSource? _loading;
         private async void LoadStartupItems(
             string? selectedName = null, string? location = null, int logonIndex = 0)
         {
-            int request = ++_loadId;
+            _loading?.Cancel();
+            using var request = _loading = new CancellationTokenSource();
+            var token = request.Token;
             bool system = SettingsService.Current.ShowSystemStartupItems;
-            List<StartupItem> items;
             StartupDataGrid.IsEnabled = false;
+            ToggleStartupButton.IsEnabled = false;
+            TaskNotice.Text = system ? L.T("Чтение автозагрузки…") : L.T("Системные записи и задания скрыты в настройках.");
             try
             {
-                items = await Task.Run(() => {
+                var items = await Task.Run(() => {
                     var list = StartupService.GetStartupItems();
-                    if (system)
-                        foreach (var entry in StartupSystemService.GetAllSystemStartup())
-                            list.Add(ConvertSystemItem(entry));
+                    if (system) list.AddRange(StartupSystemService.GetWinlogonItems().Select(ConvertSystemItem));
                     return list;
-                });
-            }
-            catch (Exception ex) { AppDialogs.Show(ex.Message, "Ошибка чтения автозагрузки",MessageBoxButton.OK,MessageBoxImage.Error); return; }
-            finally { if(request == _loadId) StartupDataGrid.IsEnabled = true; }
-            if (request != _loadId) return;
-            // Обновляем таблицу.
-            StartupDataGrid.ItemsSource = null;
-            StartupDataGrid.ItemsSource = items;
-            FilterItems();
+                }, token);
+                token.ThrowIfCancellationRequested();
+                var entries = new System.Collections.ObjectModel.ObservableCollection<StartupItem>(items);
+                StartupDataGrid.ItemsSource = entries;
+                FilterItems();
+                StartupDataGrid.IsEnabled = true;
+                SelectEntry(items, selectedName, location, logonIndex);
+                if (!system) return;
 
-            // =====================================================
+                // Do not delay registry and folder entries while Task Scheduler responds.
+                TaskNotice.Text = L.T("Чтение заданий при входе…");
+                try
+                {
+                    var tasks = await Task.Run(() => StartupSystemService.GetLogonTasksAsync(token), token);
+                    token.ThrowIfCancellationRequested();
+                    foreach (var task in tasks) entries.Add(ConvertSystemItem(task));
+                    TaskNotice.Text = L.F($"Триггеры входа · {tasks.Count}. Аргументы действий скрыты. Выберите строку для просмотра сведений.");
+                    if (StartupDataGrid.SelectedItem == null || logonIndex > 0)
+                        SelectEntry(entries, selectedName, location, logonIndex);
+                }
+                catch (Exception ex) when (!token.IsCancellationRequested)
+                {
+                    TaskNotice.Text = L.F($"Не удалось прочитать задания. {ex.Message}");
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                if (!token.IsCancellationRequested)
+                {
+                    StartupDataGrid.ItemsSource = null;
+                    TaskNotice.Text = L.F($"Ошибка чтения автозагрузки. {ex.Message}");
+                }
+            }
+            finally
+            {
+                if (_loading == request)
+                {
+                    _loading = null;
+                    StartupDataGrid.IsEnabled = true;
+                    UpdateDetails();
+                }
+            }
+        }
+
+        private void SelectEntry(IEnumerable<StartupItem> items, string? selectedName, string? location, int logonIndex)
+        {
             // RESTORE SELECTION
             // =====================================================
 
@@ -135,7 +171,7 @@ namespace WinTweaker.Pages
                             selectedName,
                             StringComparison.OrdinalIgnoreCase));
 
-                if (itemToSelect != null)
+                if (itemToSelect != null && StartupDataGrid.Items.Contains(itemToSelect))
                 {
                     StartupDataGrid.SelectedItem =
                         itemToSelect;
@@ -160,7 +196,7 @@ namespace WinTweaker.Pages
         // SYSTEM ITEM → STARTUP ITEM
         // =========================================================
 
-        private StartupItem ConvertSystemItem(
+        private static StartupItem ConvertSystemItem(
             StartupSystemItem systemItem)
         {
             return new StartupItem
@@ -181,11 +217,13 @@ namespace WinTweaker.Pages
                 // через обычный механизм StartupApproved.
                 IsEnabled = systemItem.Enabled,
                 LogonIndex = systemItem.LogonIndex,
+                TaskDetails = systemItem.Details,
+                TaskState = systemItem.TaskState,
 
                 ItemType =
                     systemItem.IsCritical
-                        ? "Системный"
-                        : "Событие входа",
+                        ? L.T("Системный")
+                        : L.T("Событие входа"),
 
                 // Эти поля для системных записей
                 // не используются, но оставляем
@@ -233,7 +271,7 @@ namespace WinTweaker.Pages
             if (_selectedItem == null)
             {
                 SelectedNameText.Text =
-                    "Ничего не выбрано";
+                    L.T("Ничего не выбрано");
 
                 SelectedSourceText.Text =
                     "";
@@ -248,7 +286,7 @@ namespace WinTweaker.Pages
                     false;
 
                 ToggleStartupButton.Content =
-                    "Отключить";
+                    L.T("Отключить");
 
                 return;
             }
@@ -261,38 +299,38 @@ namespace WinTweaker.Pages
                 _selectedItem.Name;
 
             SelectedSourceText.Text =
-                _selectedItem.Source;
+                _selectedItem.DisplaySource;
 
             SelectedLocationText.Text =
                 _selectedItem.Location;
 
-            SelectedCommandText.Text =
-                _selectedItem.Command;
+            SelectedCommandText.Text = _selectedItem.LogonIndex > 0 ? _selectedItem.TaskDetails : _selectedItem.Command;
+            SelectedCommandText.ScrollToHome();
 
             // =====================================================
             // TOGGLE BUTTON
             // =====================================================
 
-            ToggleStartupButton.IsEnabled = _selectedItem.CanToggle || _selectedItem.IsLegacy;
+            ToggleStartupButton.IsEnabled = !_changingTask && (_selectedItem.CanToggle || _selectedItem.IsLegacy);
             if (_selectedItem.IsLegacy)
             {
-                ToggleStartupButton.Content = "Перенести";
-                ToggleStartupButton.ToolTip = "Перенести из старой версии, оставив автозапуск отключённым";
+                ToggleStartupButton.Content = L.T("Перенести");
+                ToggleStartupButton.ToolTip = L.T("Перенести из старой версии, оставив автозапуск отключённым");
                 return;
             }
 
             if (_selectedItem.CanToggle)
             {
-                ToggleStartupButton.ToolTip = _selectedItem.LogonIndex > 0 ? "Переключить выбранный триггер входа" : null;
+                ToggleStartupButton.ToolTip = _selectedItem.LogonIndex > 0 ? L.T("Переключить выбранный триггер входа") : null;
                 ToggleStartupButton.Content =
                     _selectedItem.IsEnabled
-                        ? "Отключить"
-                        : "Включить";
+                        ? L.T("Отключить")
+                        : L.T("Включить");
             }
             else
             {
                 ToggleStartupButton.Content =
-                    "Системная запись";
+                    L.T("Системная запись");
             }
         }
 
@@ -300,31 +338,32 @@ namespace WinTweaker.Pages
         // ENABLE / DISABLE
         // =========================================================
 
-        private void ToggleStartupButton_Click(
+        private async void ToggleStartupButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            if (_selectedItem == null)
+            var item = _selectedItem;
+            if (_changingTask || item == null)
                 return;
 
-            if (_selectedItem.IsLegacy)
+            if (item.IsLegacy)
             {
-                if (AppDialogs.Show($"Перенести «{_selectedItem.Name}» в Run? Автозапуск останется отключённым.",
-                        "Автозагрузка", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel)
+                if (AppDialogs.Show(L.F($"Перенести «{item.Name}» в Run? Автозапуск останется отключённым."),
+                        L.T("Автозагрузка"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel)
                     != MessageBoxResult.OK) return;
-                try { StartupService.MigrateLegacyEntry(_selectedItem); }
-                catch (Exception ex) { AppDialogs.Show(ex.Message, "Автозагрузка", MessageBoxButton.OK, MessageBoxImage.Error); }
-                LoadStartupItems(_selectedItem.Name);
+                try { StartupService.MigrateLegacyEntry(item); }
+                catch (Exception ex) { AppDialogs.Show(ex.Message, L.T("Автозагрузка"), MessageBoxButton.OK, MessageBoxImage.Error); }
+                LoadStartupItems(item.Name);
                 return;
             }
 
             // Системные записи здесь специально защищены.
-            if (!_selectedItem.CanToggle)
+            if (!item.CanToggle)
             {
                 AppDialogs.Show(
-                    "Эта запись является системной " +
-                    "и не может быть отключена из WinTweaker.",
-                    "Автозагрузка",
+                    L.T("Эта запись является системной ") +
+                    L.T("и не может быть отключена из WinTweaker."),
+                    L.T("Автозагрузка"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
 
@@ -332,41 +371,45 @@ namespace WinTweaker.Pages
             }
 
             string itemName =
-                _selectedItem.Name;
+                item.Name;
 
             bool currentlyEnabled =
-                _selectedItem.IsEnabled;
+                item.IsEnabled;
 
             string action =
                 currentlyEnabled
-                    ? "отключить"
-                    : "включить";
+                    ? L.T("отключить")
+                    : L.T("включить");
 
             MessageBoxResult confirmation =
                 AppDialogs.Show(
-                    $"Ты действительно хочешь {action} запись:\n\n" +
-                    itemName,
-                    "Автозагрузка",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
+                    L.F($"Подтвердите действие · {action} запись\n\n{itemName}") +
+                    (item.LogonIndex > 0 ? L.F($"\n{item.Location}\nТриггер входа №{item.LogonIndex}") : ""),
+                    L.T("Автозагрузка"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question, MessageBoxResult.Cancel);
 
             if (confirmation !=
-                MessageBoxResult.Yes)
+                MessageBoxResult.OK)
             {
                 return;
             }
 
-            if (_selectedItem.LogonIndex > 0)
+            if (item.LogonIndex > 0)
             {
                 try
                 {
-                    StartupSystemService.SetLogonEnabled(_selectedItem.Location, _selectedItem.LogonIndex, !currentlyEnabled);
+                    _changingTask = true;
+                    ToggleStartupButton.IsEnabled = false;
+                    await Task.Run(() => StartupSystemService.SetLogonEnabled(item.Location, item.LogonIndex, !currentlyEnabled));
                 }
                 catch (Exception ex)
                 {
-                    AppDialogs.Show($"Не удалось изменить запуск при входе. {ex.Message}", "Автозагрузка");
+                    AppDialogs.Show(L.F($"Не удалось изменить запуск при входе. {ex.Message}"), L.T("Автозагрузка"),
+                        MessageBoxButton.OK, MessageBoxImage.Error);
                 }
-                LoadStartupItems(itemName, _selectedItem.Location, _selectedItem.LogonIndex);
+                finally { _changingTask = false; }
+                if (IsLoaded) LoadStartupItems(itemName, item.Location, item.LogonIndex);
                 return;
             }
 
@@ -376,21 +419,21 @@ namespace WinTweaker.Pages
             {
                 success =
                     StartupService.Disable(
-                        _selectedItem);
+                        item);
             }
             else
             {
                 success =
                     StartupService.Enable(
-                        _selectedItem);
+                        item);
             }
 
             if (!success)
             {
                 AppDialogs.Show(
-                    $"Не удалось {action} запись:\n\n" +
+                    L.F($"Не удалось {action} запись:\n\n") +
                     itemName,
-                    "Автозагрузка",
+                    L.T("Автозагрузка"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
 
@@ -411,11 +454,7 @@ namespace WinTweaker.Pages
             object sender,
             RoutedEventArgs e)
         {
-            string? selectedName =
-                _selectedItem?.Name;
-
-            LoadStartupItems(
-                selectedName);
+            LoadStartupItems(_selectedItem?.Name, _selectedItem?.Location, _selectedItem?.LogonIndex ?? 0);
         }
 
         // =========================================================
@@ -445,8 +484,8 @@ namespace WinTweaker.Pages
             catch
             {
                 AppDialogs.Show(
-                    "Не удалось открыть папку автозагрузки.",
-                    "Автозагрузка",
+                    L.T("Не удалось открыть папку автозагрузки."),
+                    L.T("Автозагрузка"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
@@ -477,8 +516,8 @@ namespace WinTweaker.Pages
             catch
             {
                 AppDialogs.Show(
-                    "Не удалось скопировать команду.",
-                    "Автозагрузка",
+                    L.T("Не удалось скопировать команду."),
+                    L.T("Автозагрузка"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
@@ -512,8 +551,8 @@ namespace WinTweaker.Pages
                     if (!opened)
                     {
                         AppDialogs.Show(
-                            "Не удалось открыть редактор реестра.",
-                            "Автозагрузка",
+                            L.T("Не удалось открыть редактор реестра."),
+                            L.T("Автозагрузка"),
                             MessageBoxButton.OK,
                             MessageBoxImage.Error);
                     }
@@ -522,6 +561,12 @@ namespace WinTweaker.Pages
                 }
 
                 // =================================================
+                if (_selectedItem.LogonIndex > 0)
+                {
+                    AppDialogs.Show(_selectedItem.Location, L.T("Путь в планировщике заданий"));
+                    return;
+                }
+
                 // Обычный элемент
                 // =================================================
 
@@ -532,8 +577,8 @@ namespace WinTweaker.Pages
                         location))
                 {
                     AppDialogs.Show(
-                        "Расположение неизвестно.",
-                        "Автозагрузка",
+                        L.T("Расположение неизвестно."),
+                        L.T("Автозагрузка"),
                         MessageBoxButton.OK,
                         MessageBoxImage.Information);
 
@@ -579,17 +624,17 @@ namespace WinTweaker.Pages
                 // это не физический путь, а, например,
                 // раздел реестра или путь задачи.
                 AppDialogs.Show(
-                    "Не удалось открыть расположение:\n\n" +
+                    L.T("Не удалось открыть расположение:\n\n") +
                     location,
-                    "Автозагрузка",
+                    L.T("Автозагрузка"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
             catch
             {
                 AppDialogs.Show(
-                    "Не удалось открыть расположение.",
-                    "Автозагрузка",
+                    L.T("Не удалось открыть расположение."),
+                    L.T("Автозагрузка"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }

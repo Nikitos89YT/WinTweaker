@@ -26,8 +26,8 @@ public partial class MonitorPage
         CpuUsageText.Text = Format(sample.Cpu);
         RamUsageText.Text = Format(sample.Ram);
         GpuUsageText.Text = Format(sample.Gpu);
-        DownUsageText.Text = sample.Down is double d ? $"{d:F1} Мбит/с" : "—";
-        UpUsageText.Text = sample.Up is double u ? $"{u:F1} Мбит/с" : "—";
+        DownUsageText.Text = sample.Down is double d ? L.F($"{d:F1} Мбит/с") : "—";
+        UpUsageText.Text = sample.Up is double u ? L.F($"{u:F1} Мбит/с") : "—";
         FpsUsageText.Text = sample.Fps?.ToString("F0") ?? "—";
     }
 

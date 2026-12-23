@@ -1,6 +1,6 @@
 <Page x:Class="WinTweaker.Pages.TweaksPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
     <Page.Resources>
         <Style x:Key="ItemTitle" TargetType="TextBlock">
@@ -31,37 +31,39 @@
         <Grid>
             <ScrollViewer x:Name="TweaksView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <TextBlock Text="Твики" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Настройки игр и основного монитора" Style="{StaticResource Hint}"/>
+                    <TextBlock Text="{loc:Tr 'Твики'}" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="{loc:Tr 'Игры, экран, Проводник и оформление Windows'}" Style="{StaticResource Hint}"/>
                     <DockPanel Margin="0,20,0,0">
-                        <ComboBox x:Name="Category" DockPanel.Dock="Right" Width="184" Margin="12,0,0,0"
-                                  AutomationProperties.Name="Категория твиков" SelectedIndex="0">
-                            <ComboBoxItem Content="Все категории"/>
-                            <ComboBoxItem Content="Игры"/>
-                            <ComboBoxItem Content="Экран"/>
+                        <ComboBox x:Name="Category" DockPanel.Dock="Right" Width="238" Margin="12,0,0,0"
+                                  AutomationProperties.Name="{loc:Tr 'Категория твиков'}" SelectedIndex="0">
+                            <ComboBoxItem Content="{loc:Tr 'Все категории'}"/>
+                            <ComboBoxItem Content="{loc:Tr 'Игры'}"/>
+                            <ComboBoxItem Content="{loc:Tr 'Экран'}"/>
+                            <ComboBoxItem Content="{loc:Tr 'Проводник'}"/>
+                            <ComboBoxItem Content="{loc:Tr 'Персонализация Windows'}"/>
                         </ComboBox>
-                        <TextBox x:Name="Search" Style="{StaticResource SearchInput}" Tag="Найти по названию или описанию"
-                                 AutomationProperties.Name="Поиск твиков"/>
+                        <TextBox x:Name="Search" Style="{StaticResource SearchInput}" Tag="{loc:Tr 'Найти по названию или описанию'}"
+                                 AutomationProperties.Name="{loc:Tr 'Поиск твиков'}"/>
                     </DockPanel>
                     <StackPanel x:Name="GameSection" Margin="0,20,0,0">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE7FC;"/>
-                            <TextBlock x:Name="GameCategory" Text="Игры" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock x:Name="GameCategory" Text="{loc:Tr 'Игры'}" Style="{StaticResource SectionTitle}"/>
                         </StackPanel>
                         <Border Style="{StaticResource CardStyle}">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                                     <TextBlock x:Name="GameModeStatusText" VerticalAlignment="Center" Margin="0,0,12,0"
-                                               FontWeight="SemiBold" Text="Проверка…"/>
+                                               FontWeight="SemiBold" Text="{loc:Tr 'Проверка…'}"/>
                                     <CheckBox x:Name="GameModeSwitch" Style="{StaticResource SwitchStyle}" Visibility="Collapsed"
-                                              AutomationProperties.Name="Игровой режим Windows" Click="GameModeButton_Click"/>
-                                    <Button x:Name="GameModeButton" Content="Включить" Visibility="Collapsed"
-                                            AutomationProperties.Name="Включить игровой режим Windows" Click="GameModeButton_Click"/>
+                                              AutomationProperties.Name="{loc:Tr 'Игровой режим Windows'}" Click="GameModeButton_Click"/>
+                                    <Button x:Name="GameModeButton" Content="{loc:Tr 'Включить'}" Visibility="Collapsed"
+                                            AutomationProperties.Name="{loc:Tr 'Включить игровой режим Windows'}" Click="GameModeButton_Click"/>
                                 </StackPanel>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="GameTitle" Text="Игровой режим Windows" Style="{StaticResource ItemTitle}"/>
+                                    <TextBlock x:Name="GameTitle" Text="{loc:Tr 'Игровой режим Windows'}" Style="{StaticResource ItemTitle}"/>
                                     <TextBlock x:Name="GameDescription" Style="{StaticResource Hint}"
-                                               Text="Windows отдаёт приоритет игре и ограничивает фоновые обновления."/>
+                                               Text="{loc:Tr 'Windows отдаёт приоритет игре и ограничивает фоновые обновления.'}"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -69,42 +71,65 @@
                     <StackPanel x:Name="DisplaySection" Margin="0,20,0,0">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE7F4;"/>
-                            <TextBlock x:Name="DisplayCategory" Text="Экран" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock x:Name="DisplayCategory" Text="{loc:Tr 'Экран'}" Style="{StaticResource SectionTitle}"/>
                         </StackPanel>
                         <Border Style="{StaticResource CardStyle}" Padding="0">
                             <StackPanel>
                                 <DockPanel Margin="{DynamicResource CardPadding}">
-                                    <Button x:Name="RestoreResolutionButton" Content="Вернуть исходное" DockPanel.Dock="Right"
+                                    <Button x:Name="RestoreResolutionButton" Content="{loc:Tr 'Вернуть исходное'}" DockPanel.Dock="Right"
                                             VerticalAlignment="Center" Click="RestoreResolutionButton_Click"
-                                            ToolTipService.ShowOnDisabled="True" ToolTip="Исходный режим сохраняется до закрытия WinTweaker."/>
+                                            ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Tr 'Исходный режим сохраняется до закрытия WinTweaker.'}"/>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock x:Name="MonitorTitle" Text="Основной монитор" Style="{StaticResource ItemTitle}"/>
-                                        <TextBlock x:Name="CurrentResolutionText" Text="Проверка…" Margin="0,4,0,0"
+                                        <TextBlock x:Name="MonitorTitle" Text="{loc:Tr 'Основной монитор'}" Style="{StaticResource ItemTitle}"/>
+                                        <TextBlock x:Name="CurrentResolutionText" Text="{loc:Tr 'Проверка…'}" Margin="0,4,0,0"
                                                    Foreground="{DynamicResource AccentText}" Typography.NumeralAlignment="Tabular"/>
                                     </StackPanel>
                                 </DockPanel>
                                 <Border Style="{StaticResource Divider}"/>
                                 <StackPanel Margin="{DynamicResource CardPadding}">
-                                    <TextBlock x:Name="StretchTitle" Text="Режим растяжения" Style="{StaticResource ItemTitle}"/>
+                                    <TextBlock x:Name="StretchTitle" Text="{loc:Tr 'Режим растяжения'}" Style="{StaticResource ItemTitle}"/>
                                     <TextBlock x:Name="StretchDescription" Style="{StaticResource Hint}"
-                                               Text="Изменяет разрешение и частоту только на основном экране."/>
+                                               Text="{loc:Tr 'Изменяет разрешение и частоту только на основном экране.'}"/>
                                     <DockPanel Margin="0,12,0,0">
                                         <Button x:Name="StretchButton" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right"
-                                                Margin="12,0,0,0" Content="Применить" Click="StretchButton_Click"/>
+                                                Margin="12,0,0,0" Content="{loc:Tr 'Применить'}" Click="StretchButton_Click"/>
                                         <ComboBox x:Name="StretchResolutionComboBox" DisplayMemberPath="DisplayName"
-                                                  AutomationProperties.Name="Игровое разрешение и частота"/>
+                                                  AutomationProperties.Name="{loc:Tr 'Игровое разрешение и частота'}"/>
                                     </DockPanel>
                                     <TextBlock x:Name="DisplayNote" Style="{StaticResource Hint}" Margin="0,12,0,0"
                                                Foreground="{DynamicResource WarningBrush}"
-                                               Text="Экран может погаснуть на несколько секунд. Иногда нужна перезагрузка Windows."/>
+                                               Text="{loc:Tr 'Экран может погаснуть на несколько секунд. Иногда нужна перезагрузка Windows.'}"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    <StackPanel x:Name="ShellPanel" Margin="0,20,0,0">
+                        <WrapPanel>
+                            <Button Content="{loc:Tr 'Обновить значения'}" Click="RefreshShell_Click" Margin="0,0,8,8"/>
+                            <Button Content="{loc:Tr 'Перезапустить Проводник…'}" Click="RestartShell_Click" Margin="0,0,0,8"/>
+                        </WrapPanel>
+                        <TextBlock Text="{loc:Tr 'Права и область действия указаны в описании. Откат параметров в разделе «Восстановление»'}"
+                                   Style="{StaticResource Hint}"/>
+                        <TextBlock x:Name="ShellStatus" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                        <StackPanel x:Name="ExplorerGroup" Margin="0,16,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE8B7;"/>
+                                <TextBlock Text="{loc:Tr 'Проводник'}" Style="{StaticResource SectionTitle}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="ExplorerRows"/>
+                        </StackPanel>
+                        <StackPanel x:Name="PersonalGroup" Margin="0,16,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE790;"/>
+                                <TextBlock Text="{loc:Tr 'Персонализация Windows'}" Style="{StaticResource SectionTitle}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="PersonalRows"/>
+                        </StackPanel>
+                    </StackPanel>
                     <Border x:Name="NoResults" Style="{StaticResource CardStyle}" Margin="0,20,0,0" Visibility="Collapsed">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Сбросить фильтры" Click="ResetFilters_Click"/>
-                            <TextBlock Style="{StaticResource ItemTitle}" Text="Твики не найдены" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Content="{loc:Tr 'Сбросить фильтры'}" Click="ResetFilters_Click"/>
+                            <TextBlock Style="{StaticResource ItemTitle}" Text="{loc:Tr 'Твики не найдены'}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
                 </StackPanel>
@@ -113,15 +138,19 @@
                 <StackPanel>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" VerticalAlignment="Center" Click="RefreshNetworkButton_Click"
-                                x:Name="RefreshNetworkButton" ToolTip="Обновить список адаптеров и DNS">
+                                x:Name="RefreshNetworkButton" ToolTip="{loc:Tr 'Обновить список адаптеров и DNS'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE72C;" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="Обновить"/>
+                                <TextBlock Text="{loc:Tr 'Обновить'}"/>
                             </StackPanel>
                         </Button>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource PageTitle}" Text="Сеть"/>
-                            <TextBlock Text="Подключения, DNS и сетевые компоненты Windows" Style="{StaticResource Hint}"/>
+                            <TextBlock Style="{StaticResource PageTitle}" Text="{loc:Tr 'Сеть'}"/>
+                            <WrapPanel Margin="0,10">
+                                <CheckBox x:Name="Privacy" Style="{StaticResource SwitchStyle}" Foreground="{DynamicResource ThemeText}" Content="{loc:Tr 'Скрыть данные сети'}" VerticalAlignment="Center" Click="PrivacyChanged" Margin="0,0,16,0"/>
+                                <Button Content="{loc:Tr 'Копировать сведения'}" Click="CopyNetwork"/>
+                            </WrapPanel>
+                            <TextBlock Text="{loc:Tr 'Подключения, DNS и сетевые компоненты Windows'}" Style="{StaticResource Hint}"/>
                         </StackPanel>
                     </DockPanel>
                     <Border Style="{StaticResource CardStyle}" Margin="0,20,0,0">
@@ -132,16 +161,16 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Style="{StaticResource ItemTitle}" Text="Скорость сети"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Все активные адаптеры"/>
+                                <TextBlock Style="{StaticResource ItemTitle}" Text="{loc:Tr 'Скорость сети'}"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="{loc:Tr 'Все активные адаптеры'}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" MinWidth="144" Margin="0,0,24,0">
-                                <TextBlock Style="{StaticResource Caption}" Text="Приём"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Tr 'Приём'}"/>
                                 <TextBlock x:Name="Download" Text="—" FontSize="19" FontWeight="SemiBold"
                                            Foreground="{DynamicResource AccentText}" Typography.NumeralAlignment="Tabular"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" MinWidth="144">
-                                <TextBlock Style="{StaticResource Caption}" Text="Передача"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Tr 'Передача'}"/>
                                 <TextBlock x:Name="Upload" Text="—" FontSize="19" FontWeight="SemiBold"
                                            Foreground="{DynamicResource InfoBrush}" Typography.NumeralAlignment="Tabular"/>
                             </StackPanel>
@@ -149,60 +178,60 @@
                     </Border>
                     <StackPanel Orientation="Horizontal" Margin="0,20,0,8">
                         <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE968;"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Подключение"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr 'Подключение'}"/>
                     </StackPanel>
                     <Border Style="{StaticResource CardStyle}" Padding="0" x:Name="ConnectionPanel">
                         <StackPanel>
                             <StackPanel Margin="{DynamicResource CardPadding}">
                                 <DockPanel Margin="0,0,0,10">
-                                    <TextBlock x:Name="NetworkAdapterStatusText" DockPanel.Dock="Right" Text="Поиск адаптеров…"
+                                    <TextBlock x:Name="NetworkAdapterStatusText" DockPanel.Dock="Right" Text="{loc:Tr 'Поиск адаптеров…'}"
                                                VerticalAlignment="Center" Foreground="{DynamicResource InfoBrush}" FontWeight="SemiBold"/>
-                                    <TextBlock Style="{StaticResource ItemTitle}" Text="Сетевой адаптер"/>
+                                    <TextBlock Style="{StaticResource ItemTitle}" Text="{loc:Tr 'Сетевой адаптер'}"/>
                                 </DockPanel>
                                 <DockPanel>
-                                    <Button x:Name="NetworkAdapterToggleButton" Content="Отключить адаптер" DockPanel.Dock="Right"
+                                    <Button x:Name="NetworkAdapterToggleButton" Content="{loc:Tr 'Отключить адаптер'}" DockPanel.Dock="Right"
                                             IsEnabled="False" Margin="12,0,0,0" Click="NetworkAdapterToggleButton_Click"/>
-                                    <ComboBox x:Name="NetworkAdapterComboBox" DisplayMemberPath="Name" AutomationProperties.Name="Сетевой адаптер"
+                                    <ComboBox x:Name="NetworkAdapterComboBox" DisplayMemberPath="DisplayName" AutomationProperties.Name="{loc:Tr 'Сетевой адаптер'}"
                                               SelectionChanged="NetworkAdapterComboBox_SelectionChanged"/>
                                 </DockPanel>
                                 <TextBlock x:Name="AdapterDescription" Style="{StaticResource Hint}"/>
                             </StackPanel>
                             <Border Style="{StaticResource Divider}"/>
                             <StackPanel Margin="{DynamicResource CardPadding}">
-                                <TextBlock Text="DNS-серверы" Style="{StaticResource ItemTitle}"/>
+                                <TextBlock Text="{loc:Tr 'DNS-серверы'}" Style="{StaticResource ItemTitle}"/>
                                 <TextBlock x:Name="CurrentDnsText" Text="—" Style="{StaticResource Hint}"/>
                                 <DockPanel Margin="0,12,0,0">
-                                    <Button x:Name="ApplyDnsButton" Content="Применить DNS" Style="{StaticResource PrimaryButton}"
+                                    <Button x:Name="ApplyDnsButton" Content="{loc:Tr 'Применить DNS'}" Style="{StaticResource PrimaryButton}"
                                             IsEnabled="False" DockPanel.Dock="Right" Margin="12,0,0,0" Click="ApplyDnsButton_Click"/>
-                                    <ComboBox x:Name="DnsPresetComboBox" DisplayMemberPath="DisplayName" AutomationProperties.Name="Новый DNS"/>
+                                    <ComboBox x:Name="DnsPresetComboBox" DisplayMemberPath="DisplayName" AutomationProperties.Name="{loc:Tr 'Новый DNS'}"/>
                                 </DockPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>
                     <StackPanel Orientation="Horizontal" Margin="0,20,0,8">
                         <TextBlock Style="{StaticResource SectionGlyph}" Text="&#xE90F;"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Сетевые инструменты"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr 'Сетевые инструменты'}"/>
                     </StackPanel>
                     <Border Style="{StaticResource CardStyle}" Padding="0">
                         <StackPanel>
                             <DockPanel Margin="{DynamicResource CardPadding}">
-                                <Button DockPanel.Dock="Right" Content="Очистить кэш" VerticalAlignment="Center"
+                                <Button DockPanel.Dock="Right" Content="{loc:Tr 'Очистить кэш'}" VerticalAlignment="Center"
                                         Margin="12,0,0,0" Click="FlushDnsButton_Click"/>
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource ItemTitle}" Text="Кэш DNS"/>
-                                    <TextBlock Style="{StaticResource Hint}" Text="Удаляет сохранённые ответы DNS для всех подключений."/>
+                                    <TextBlock Style="{StaticResource ItemTitle}" Text="{loc:Tr 'Кэш DNS'}"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="{loc:Tr 'Удаляет сохранённые ответы DNS для всех подключений.'}"/>
                                 </StackPanel>
                             </DockPanel>
                             <Border Style="{StaticResource Divider}"/>
                             <DockPanel Margin="{DynamicResource CardPadding}">
                                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-                                    <Button Content="Сбросить Winsock" Click="ResetWinsockButton_Click" Margin="0,0,8,0"/>
-                                    <Button Content="Сбросить TCP/IP" Click="ResetTcpIpButton_Click"/>
+                                    <Button Content="{loc:Tr 'Сбросить Winsock'}" Click="ResetWinsockButton_Click" Margin="0,0,8,0"/>
+                                    <Button Content="{loc:Tr 'Сбросить TCP/IP'}" Click="ResetTcpIpButton_Click"/>
                                 </WrapPanel>
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource ItemTitle}" Text="Сброс параметров"/>
+                                    <TextBlock Style="{StaticResource ItemTitle}" Text="{loc:Tr 'Сброс параметров'}"/>
                                     <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource WarningBrush}"
-                                               Text="Возможна потеря подключения. Может потребоваться перезагрузка."/>
+                                               Text="{loc:Tr 'Возможна потеря подключения. Может потребоваться перезагрузка.'}"/>
                                 </StackPanel>
                             </DockPanel>
                         </StackPanel>

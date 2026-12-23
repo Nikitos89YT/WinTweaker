@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -625,7 +625,7 @@ namespace WinTweaker.Services
         internal static void MigrateLegacyEntry(StartupItem item)
         {
             if (!item.IsLegacy || item.RegistrySubKey != LegacyRunKey)
-                throw new InvalidOperationException("Выберите запись из предыдущей версии.");
+                throw new InvalidOperationException(L.T("Выберите запись из предыдущей версии."));
 
             var root = GetRegistryRoot(item.RegistryRoot);
             using var old = root.OpenSubKey(LegacyRunKey, writable: true);
@@ -633,11 +633,11 @@ namespace WinTweaker.Services
             const RegistryValueOptions raw = RegistryValueOptions.DoNotExpandEnvironmentNames;
             if (old?.GetValue(name, null, raw) is not string command || command != item.Command ||
                 (int)old.GetValueKind(name) != item.RegistryValueKind)
-                throw new InvalidOperationException("Запись изменилась. Обновите список.");
+                throw new InvalidOperationException(L.T("Запись изменилась. Обновите список."));
 
             using var target = root.CreateSubKey(RunKey, writable: true);
             if (target.GetValue(name, null, raw) != null)
-                throw new InvalidOperationException("Запись с таким именем уже есть в Run. Перенос отменён.");
+                throw new InvalidOperationException(L.T("Запись с таким именем уже есть в Run. Перенос отменён."));
 
             // Сначала помечаем запись отключённой. Удаляем исходник только
             // после проверки команды и состояния в новых разделах.
@@ -646,12 +646,12 @@ namespace WinTweaker.Services
             data[0] = DisabledState;
             approved.SetValue(name, data, RegistryValueKind.Binary);
             if (!VerifyStartupApproved(root, StartupApprovedRun, name, false))
-                throw new InvalidOperationException("Не удалось подтвердить отключённое состояние записи.");
+                throw new InvalidOperationException(L.T("Не удалось подтвердить отключённое состояние записи."));
 
             target.SetValue(name, command, (RegistryValueKind)item.RegistryValueKind);
             if (target.GetValue(name, null, raw) as string != command ||
                 old.GetValue(name, null, raw) as string != command)
-                throw new InvalidOperationException("Не удалось проверить перенос. Исходная запись сохранена.");
+                throw new InvalidOperationException(L.T("Не удалось проверить перенос. Исходная запись сохранена."));
             old.DeleteValue(name);
         }
 
@@ -688,7 +688,7 @@ namespace WinTweaker.Services
 
                 _ =>
                     throw new InvalidOperationException(
-                        "Неизвестный корень реестра.")
+                        L.T("Неизвестный корень реестра."))
             };
         }
     }

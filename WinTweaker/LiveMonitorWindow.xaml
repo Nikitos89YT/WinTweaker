@@ -1,6 +1,6 @@
 <Window x:Class="WinTweaker.LiveMonitorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:WinTweaker.Components" Title="Live Monitor" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         UseLayoutRounding="True" Topmost="True" ShowActivated="False" ShowInTaskbar="False">
@@ -86,35 +86,35 @@
             <DockPanel x:Name="Toolbar" MinWidth="266" Margin="10,8,8,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button x:Name="MetricsButton" Style="{StaticResource OverlayButton}" Content="&#xE713;" Click="Metrics_Click"
-                            ToolTip="Настроить показатели" AutomationProperties.Name="Настроить показатели"/>
+                            ToolTip="{loc:Tr 'Настроить показатели'}" AutomationProperties.Name="{loc:Tr 'Настроить показатели'}"/>
                     <Button x:Name="GraphButton" Style="{StaticResource OverlayButton}" Click="Graphs_Click"
-                            ToolTip="Показать графики" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                            ToolTip="{loc:Tr 'Показать графики'}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
                         <Path Data="M1,1 V14 H15 M4,10 L7,6 L10,8 L15,2" StrokeThickness="1.5"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                     </Button>
                     <Button x:Name="FpsButton" Style="{StaticResource OverlayButton}" Content="FPS" FontFamily="Segoe UI"
-                            FontSize="11" FontWeight="SemiBold" Width="36" Click="Fps_Click" ToolTip="Включить измерение FPS"
+                            FontSize="11" FontWeight="SemiBold" Width="36" Click="Fps_Click" ToolTip="{loc:Tr 'Включить измерение FPS'}"
                             AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
                     <Button x:Name="LockButton" Style="{StaticResource OverlayButton}" Content="&#xE72E;" Click="Lock_Click"
-                            ToolTip="Пропускать клики сквозь оверлей" AutomationProperties.Name="Пропускать клики сквозь оверлей"/>
+                            ToolTip="{loc:Tr 'Пропускать клики сквозь оверлей'}" AutomationProperties.Name="{loc:Tr 'Пропускать клики сквозь оверлей'}"/>
                     <Popup x:Name="UnlockPopup" PlacementTarget="{Binding ElementName=LockButton}"
                            Placement="Relative" StaysOpen="True" AllowsTransparency="True">
                         <Button x:Name="UnlockButton" Style="{StaticResource OverlayButton}" Content="&#xE785;" Tag="Active" Margin="0" Focusable="False"
                                 Width="{Binding ActualWidth, ElementName=LockButton}"
                                 Height="{Binding ActualHeight, ElementName=LockButton}"
-                                AutomationProperties.Name="Разблокировать оверлей"
-                                ToolTip="Разблокировать оверлей" Click="Unlock_Click"/>
+                                AutomationProperties.Name="{loc:Tr 'Разблокировать оверлей'}"
+                                ToolTip="{loc:Tr 'Разблокировать оверлей'}" Click="Unlock_Click"/>
                     </Popup>
                     <Button Style="{StaticResource OverlayButton}" Content="&#xE711;" Click="Close_Click"
-                            ToolTip="Закрыть оверлей" AutomationProperties.Name="Закрыть оверлей"/>
+                            ToolTip="{loc:Tr 'Закрыть оверлей'}" AutomationProperties.Name="{loc:Tr 'Закрыть оверлей'}"/>
                 </StackPanel>
                 <TextBlock x:Name="DragTitle" Text="Live Monitor" FontSize="13" FontWeight="SemiBold" Padding="0,5,0,5" VerticalAlignment="Stretch"
                            Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="Drag_Header"/>
             </DockPanel>
             <c:OverlayView x:Name="View"/>
             <TextBlock x:Name="FpsStatus" MaxWidth="300" Margin="10,0,10,8" TextWrapping="Wrap" FontSize="11"/>
-            <TextBlock x:Name="LockedHint" Text="Клики проходят сквозь панель. Нажмите на замок, чтобы вернуть управление."
+            <TextBlock x:Name="LockedHint" Text="{loc:Tr 'Клики проходят сквозь панель. Нажмите на замок, чтобы вернуть управление.'}"
                        Foreground="#BAC0CC" TextWrapping="Wrap" FontSize="11" Visibility="Collapsed" Margin="0,6,0,0"/>
         </StackPanel>
     </Border>

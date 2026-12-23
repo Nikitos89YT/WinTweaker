@@ -38,7 +38,7 @@ internal static class DriverInventoryService
             if (!matched[i])
             {
                 var driver = drivers[i];
-                rows.Add(new(driver.DeviceName ?? driver.DeviceId ?? "Неизвестное устройство", driver.Provider, driver.Version, driver.InfName, "Статус неизвестен", false));
+                rows.Add(new(driver.DeviceName ?? driver.DeviceId ?? L.T("Неизвестное устройство"), driver.Provider, driver.Version, driver.InfName, L.T("Статус неизвестен"), false));
             }
         }
         return new(rows, warnings);
@@ -46,12 +46,12 @@ internal static class DriverInventoryService
 
     private static (string, bool) GetStatus(bool? present, uint? code) => (present, code) switch
     {
-        (false, _) => ("Отсутствует", false),
-        (_, 22) => ("Отключено", true),
-        (_, 28) => ("Драйверы не установлены", true),
-        (_, > 0) => ($"Код Windows: {code}", true),
-        (true, 0) => ("Исправно", false),
-        _ => ("Статус неизвестен", false)
+        (false, _) => (L.T("Отсутствует"), false),
+        (_, 22) => (L.T("Отключено"), true),
+        (_, 28) => (L.T("Драйверы не установлены"), true),
+        (_, > 0) => (L.F($"Код Windows: {code}"), true),
+        (true, 0) => (L.T("Исправно"), false),
+        _ => (L.T("Статус неизвестен"), false)
     };
 
     private static DeviceInfo[] ReadDevices()
@@ -62,7 +62,7 @@ internal static class DriverInventoryService
         foreach (ManagementObject item in results)
         {
             using (item)
-                devices.Add(new(item["PNPDeviceID"] as string, item["Name"] as string ?? "Неизвестное устройство", item["Present"] as bool?, item["ConfigManagerErrorCode"] as uint?));
+                devices.Add(new(item["PNPDeviceID"] as string, item["Name"] as string ?? L.T("Неизвестное устройство"), item["Present"] as bool?, item["ConfigManagerErrorCode"] as uint?));
         }
         return devices.ToArray();
     }

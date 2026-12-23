@@ -39,7 +39,7 @@ public partial class LiveMonitorWindow : Window
         View.Refresh();
         DragTitle.Foreground = FpsStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Options.Ink));
         _graphs=Options.Graphs;
-        GraphButton.ToolTip=_graphs?"Скрыть графики":"Показать графики";
+        GraphButton.ToolTip=_graphs?L.T("Скрыть графики"):L.T("Показать графики");
         GraphButton.Tag=_graphs?"Active":null;
     }
 
@@ -74,17 +74,17 @@ public partial class LiveMonitorWindow : Window
                 set(item.IsChecked);
                 ApplyMetricVisibility();
                 if (!SettingsService.Save())
-                    MessageBox.Show(this, "Не удалось сохранить настройки оверлея.", "WinTweaker");
+                    MessageBox.Show(this, L.T("Не удалось сохранить настройки оверлея."), "WinTweaker");
             };
             menu.Items.Add(item);
         }
         Option("CPU", Options.Cpu, value => Options.Cpu = value);
         Option("GPU", Options.Gpu, value => Options.Gpu = value);
-        Option("Оперативная память", Options.Ram, value => Options.Ram = value);
-        Option("Сеть ↓ (приём)", Options.Download, value => Options.Download = value);
-        Option("Сеть ↑ (передача)", Options.Upload, value => Options.Upload = value);
+        Option(L.T("Оперативная память"), Options.Ram, value => Options.Ram = value);
+        Option(L.T("Сеть ↓ (приём)"), Options.Download, value => Options.Download = value);
+        Option(L.T("Сеть ↑ (передача)"), Options.Upload, value => Options.Upload = value);
         menu.Items.Add(new Separator { Style = (Style)Resources["MetricsDivider"] });
-        Option("Память в ГБ (занято / всего)", Options.RamInGb, value => Options.RamInGb = value);
+        Option(L.T("Память в ГБ (занято / всего)"), Options.RamInGb, value => Options.RamInGb = value);
         menu.IsOpen = true;
     }
 
@@ -129,18 +129,18 @@ public partial class LiveMonitorWindow : Window
         }
         if (_capture is { Exited: true } || (_capture == null && _frameCounter is { IsRunning: false }))
         {
-            FpsStatus.Text = _capture?.ExitMessage ?? "Игра закрыта.";
+            FpsStatus.Text = _capture?.ExitMessage ?? L.T("Игра закрыта.");
             StopCapture();
             _fps = false;
             View.Refresh();
             FpsButton.Tag = null;
-            FpsButton.ToolTip = "Включить измерение FPS";
+            FpsButton.ToolTip = L.T("Включить измерение FPS");
             return null;
         }
         var presentMonFps = _capture?.TakeFps();
         fps ??= presentMonFps;
 
-        FpsStatus.Text = fps is not null ? _gameTitle : $"{_gameTitle} — ожидание новых кадров.";
+        FpsStatus.Text = fps is not null ? _gameTitle : L.F($"{_gameTitle} — ожидание новых кадров.");
         return fps;
     }
 
@@ -148,7 +148,7 @@ public partial class LiveMonitorWindow : Window
     {
         _graphs = !_graphs;
         GraphButton.Tag = _graphs ? "Active" : null;
-        GraphButton.ToolTip = _graphs ? "Скрыть графики" : "Показать графики";
+        GraphButton.ToolTip = _graphs ? L.T("Скрыть графики") : L.T("Показать графики");
         Options.Graphs=_graphs;
         View.Refresh();
         ((MainWindow)Application.Current.MainWindow).ScheduleSave();
@@ -163,7 +163,7 @@ public partial class LiveMonitorWindow : Window
             View.Refresh();
             FpsStatus.Visibility = Visibility.Collapsed;
             FpsButton.Tag = null;
-            FpsButton.ToolTip = "Включить измерение FPS";
+            FpsButton.ToolTip = L.T("Включить измерение FPS");
             return;
         }
 
@@ -178,14 +178,14 @@ public partial class LiveMonitorWindow : Window
         }).OfType<GameChoice>().OrderBy(x => x.Title).ToArray();
         var list = new ListBox { ItemsSource = games, DisplayMemberPath = nameof(GameChoice.Label), MinHeight = 110, MaxHeight = 280 };
         if (games.Length > 0) list.SelectedIndex = 0;
-        var dialog = new Window { Owner = this, Title = "Игра для замера FPS", Width = 460, SizeToContent = SizeToContent.Height,
+        var dialog = new Window { Owner = this, Title = L.T("Игра для замера FPS"), Width = 460, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize };
         dialog.SetResourceReference(BackgroundProperty,"ThemeWindow");
         dialog.SetResourceReference(ForegroundProperty,"ThemeText");
         var content = new StackPanel { Margin = new Thickness(16) };
-        content.Children.Add(new TextBlock { Text = games.Length > 0 ? "Выберите уже запущенную игру." : "Откройте игру и попробуйте снова.", Margin = new Thickness(0,0,0,8) });
+        content.Children.Add(new TextBlock { Text = games.Length > 0 ? L.T("Выберите уже запущенную игру.") : L.T("Откройте игру и попробуйте снова."), Margin = new Thickness(0,0,0,8) });
         content.Children.Add(list);
-        var confirm = new Button { Content = "Выбрать", IsDefault = true, IsEnabled = games.Length > 0, Margin = new Thickness(0,8,0,0), Padding = new Thickness(12,4,12,4) };
+        var confirm = new Button { Content = L.T("Выбрать"), IsDefault = true, IsEnabled = games.Length > 0, Margin = new Thickness(0,8,0,0), Padding = new Thickness(12,4,12,4) };
         confirm.Click += (_, _) => { if (list.SelectedItem is GameChoice) dialog.DialogResult = true; };
         content.Children.Add(confirm);
         dialog.Content = content;
@@ -194,16 +194,16 @@ public partial class LiveMonitorWindow : Window
         try
         {
             using var process = Process.GetProcessById(game.Id);
-            if (process.StartTime != game.Started || process.HasExited) throw new InvalidOperationException("Игра уже закрылась.");
+            if (process.StartTime != game.Started || process.HasExited) throw new InvalidOperationException(L.T("Игра уже закрылась."));
             _frameCounter = new ProcessFrameCounter(game.Id);
             if (!_frameCounter.HasFrames) _capture = new PresentMonCapture(game.Id);
             _gameTitle = game.Title;
-            FpsStatus.Text = $"{_gameTitle} — ожидание кадров.";
+            FpsStatus.Text = L.F($"{_gameTitle} — ожидание кадров.");
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or ArgumentException or System.IO.IOException)
         {
             StopCapture();
-            FpsStatus.Text = $"Не удалось запустить захват FPS: {ex.Message}";
+            FpsStatus.Text = L.F($"Не удалось запустить захват FPS: {ex.Message}");
             FpsStatus.Visibility = Visibility.Visible;
             return;
         }
@@ -211,7 +211,7 @@ public partial class LiveMonitorWindow : Window
         View.Refresh();
         FpsStatus.Visibility = Visibility.Visible;
         FpsButton.Tag = "Active";
-        FpsButton.ToolTip = "Выключить измерение FPS";
+        FpsButton.ToolTip = L.T("Выключить измерение FPS");
     }
 
     private void StopCapture()
@@ -265,7 +265,7 @@ public partial class LiveMonitorWindow : Window
     private static bool TrySetStyle(IntPtr handle, int style)
     {
         if (SetWindowLong(handle, -20, style) != 0 || Marshal.GetLastPInvokeError() == 0) return true;
-        MessageBox.Show("Не удалось изменить режим оверлея. " + new Win32Exception(Marshal.GetLastPInvokeError()).Message,
+        MessageBox.Show(L.T("Не удалось изменить режим оверлея. ") + new Win32Exception(Marshal.GetLastPInvokeError()).Message,
             "Live Monitor", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }

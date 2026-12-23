@@ -1,6 +1,6 @@
 <UserControl x:Class="WinTweaker.Components.TweakCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Height="110"
              Margin="0,0,0,12">
 
@@ -19,20 +19,20 @@
                         VerticalAlignment="Center">
 
                 <TextBlock x:Name="TitleText"
-                           Text="Название твика"
+                           Text="{loc:Tr 'Название твика'}"
                            FontSize="17"
                            FontWeight="Bold"
                            Foreground="{DynamicResource ThemeText}"/>
 
                 <TextBlock x:Name="DescriptionText"
-                           Text="Описание твика"
+                           Text="{loc:Tr 'Описание твика'}"
                            FontSize="13"
                            Foreground="{DynamicResource ThemeMuted}"
                            TextWrapping="Wrap"
                            Margin="0,5,0,0"/>
 
                 <TextBlock x:Name="StatusText"
-                           Text="● Не применено"
+                           Text="{loc:Tr '● Не применено'}"
                            FontSize="12"
                            Foreground="{DynamicResource ThemeMuted}"
                            Margin="0,7,0,0"/>
@@ -41,7 +41,7 @@
 
             <Button x:Name="ActionButton"
                     Grid.Column="1"
-                    Content="Применить"
+                    Content="{loc:Tr 'Применить'}"
                     Width="110"
                     Height="38"
                     Margin="20,0,0,0"

@@ -46,15 +46,15 @@ public sealed class OverlayView : Border
             if(o.Graphs)row.Children.Add(new Sparkline{Metric=k,Stroke=ink,Compact=true,Height=22,MinWidth=60});
             stack.Children.Add(row);
         }
-        if(values.Count==0)stack.Children.Add(new TextBlock{Text="Выберите показатели",Foreground=ink});
+        if(values.Count==0)stack.Children.Add(new TextBlock{Text=L.T("Выберите показатели"),Foreground=ink});
         if(LiveMetrics.Latest is {} sample)Update(sample);
     }
     private void Update(Metrics sample)
     {
         foreach(var (key,label) in values)
             label.Text=sample[key] is not double n ? "—" : key switch{
-                MetricKind.Ram when SettingsService.Current.Overlay.RamInGb && sample.TotalRamGb is double total=>$"{n*total/100:F1} / {total:F1} ГБ",
-                MetricKind.Down or MetricKind.Up=>$"{n:F1} Мбит/с",
+                MetricKind.Ram when SettingsService.Current.Overlay.RamInGb && sample.TotalRamGb is double total=>L.F($"{n*total/100:F1} / {total:F1} ГБ"),
+                MetricKind.Down or MetricKind.Up=>L.F($"{n:F1} Мбит/с"),
                 MetricKind.Fps=>$"{n:F0}",
                 _=>$"{n:F0}%"
             };

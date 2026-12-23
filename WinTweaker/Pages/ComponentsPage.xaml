@@ -1,0 +1,70 @@
+<Page x:Class="WinTweaker.Pages.ComponentsPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:loc="clr-namespace:WinTweaker.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource ThemeWindow}" Foreground="{DynamicResource ThemeText}">
+ <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel Margin="{DynamicResource PagePadding}">
+   <Button Click="Back" HorizontalAlignment="Left" Content="{loc:Tr '‹ Инструменты'}"/>
+   <TextBlock Style="{StaticResource PageTitle}" Text="{loc:Tr 'Компоненты Windows'}" Margin="0,12,0,16"/>
+   <Border Style="{StaticResource CardStyle}">
+    <StackPanel>
+     <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr 'Поддержка старых приложений'}"/>
+     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,12"
+       Text="{loc:Tr 'Windows 10 и 11 · доступность зависит от сборки и редакции. Включайте компоненты только по запросу доверенного приложения. Для установки нужны права администратора.'}"/>
+     <DockPanel Margin="0,4">
+      <Button x:Name="PlayButton" Click="Install" Tag="DirectPlay" DockPanel.Dock="Right" Content="{loc:Tr 'Включить'}" Margin="12,0,0,0" VerticalAlignment="Center" IsEnabled="False"/>
+      <StackPanel>
+       <TextBlock FontWeight="SemiBold" Text="DirectPlay"/>
+       <TextBlock x:Name="PlayStatus" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+      </StackPanel>
+     </DockPanel>
+     <Border Height="1" Background="{DynamicResource ThemeBorder}" Margin="0,8"/>
+     <DockPanel Margin="0,4">
+      <Button x:Name="NetButton" Click="Install" Tag="NetFx3" DockPanel.Dock="Right" Content="{loc:Tr 'Включить'}" Margin="12,0,0,0" VerticalAlignment="Center" IsEnabled="False"/>
+      <StackPanel>
+       <TextBlock FontWeight="SemiBold" Text=".NET Framework 3.5"/>
+       <TextBlock x:Name="NetStatus" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+      </StackPanel>
+     </DockPanel>
+     <ProgressBar x:Name="Progress" Height="4" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource ThemeBorder}" Visibility="Collapsed" Margin="0,10,0,0"/>
+     <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+     <TextBlock x:Name="Result" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource CardStyle}" Margin="0,12">
+    <StackPanel>
+     <TextBlock Text="{loc:Tr 'Диагностика и специальные возможности'}" Style="{StaticResource SectionTitle}" TextWrapping="Wrap"/>
+     <TextBlock Text="{loc:Tr 'До 20 последних сбоев и зависаний из журнала Windows. Залипание, фильтрация ввода и озвучивание переключений настраиваются в параметрах клавиатуры.'}" TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,6,0,10"/>
+     <WrapPanel>
+      <Button Content="{loc:Tr 'Показать сбои'}" x:Name="CrashButton" Click="Crashes" Margin="0,0,8,4"/>
+      <Button Content="{loc:Tr 'Специальные клавиши'}" Click="Keyboard" Margin="0,0,0,4"/>
+     </WrapPanel>
+     <TextBlock x:Name="Events" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="23"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource CardStyle}">
+    <StackPanel>
+     <TextBlock Text="{loc:Tr 'Дополнительные компоненты'}" Style="{StaticResource SectionTitle}" TextWrapping="Wrap"/>
+     <DockPanel Margin="0,10">
+      <Button DockPanel.Dock="Right" Content="{loc:Tr 'Обновить'}" x:Name="RefreshButton" Click="Refresh" Margin="8,0,0,0"/>
+      <TextBox x:Name="Filter" Style="{StaticResource SearchInput}" Tag="{loc:Tr 'Название, идентификатор или состояние'}" TextChanged="FilterChanged" SelectionBrush="{DynamicResource AccentBrush}"/>
+     </DockPanel>
+     <TextBlock x:Name="Counter" Style="{StaticResource Caption}"/>
+     <ItemsControl x:Name="Catalog">
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <DockPanel Margin="0,6">
+         <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+         <StackPanel>
+          <TextBlock Text="{Binding Caption}" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Style="{StaticResource Caption}"/>
+         </StackPanel>
+        </DockPanel>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </StackPanel>
+   </Border>
+  </StackPanel>
+ </ScrollViewer>
+</Page>

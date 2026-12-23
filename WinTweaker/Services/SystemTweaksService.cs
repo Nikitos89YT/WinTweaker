@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 
@@ -13,46 +13,7 @@ namespace WinTweaker.Services
         /// <summary>
         /// Перезапускает Windows Explorer.
         /// </summary>
-        public static bool RestartExplorer()
-        {
-            try
-            {
-                foreach (Process process
-                         in Process.GetProcessesByName("explorer"))
-                {
-                    try
-                    {
-                        process.Kill();
-                        process.WaitForExit(3000);
-                    }
-                    catch
-                    {
-                        // Уже завершился или недоступен.
-                    }
-                }
-
-                string explorerPath =
-                    Path.Combine(
-                        Environment.SystemDirectory,
-                        "explorer.exe");
-
-                if (!File.Exists(explorerPath))
-                    explorerPath = "explorer.exe";
-
-                Process.Start(
-                    new ProcessStartInfo
-                    {
-                        FileName = explorerPath,
-                        UseShellExecute = true
-                    });
-
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        internal static void RestartExplorer() => ExplorerShell.Restart();
 
         // =========================================================
         // SYSTEM COMPONENTS

@@ -56,8 +56,8 @@ namespace WinTweaker.Pages
 
 
             SetOutput(
-                "Запуск проверки диска...\n\n" +
-                "Может появиться запрос UAC.");
+                L.T("Запуск проверки диска...\n\n") +
+                L.T("Может появиться запрос UAC."));
 
             SetOperationState(true);
 
@@ -67,14 +67,14 @@ namespace WinTweaker.Pages
                     await WindowsToolsService.CheckDiskAsync();
 
                 SetOutput(
-                    "ПРОВЕРКА ДИСКА\n" +
+                    L.T("ПРОВЕРКА ДИСКА\n") +
                     "==============================\n\n" +
                     result);
             }
             catch (Exception ex)
             {
                 SetOutput(
-                    $"Ошибка:\n{ex.Message}");
+                    L.F($"Ошибка:\n{ex.Message}"));
             }
             finally
             {
@@ -97,10 +97,10 @@ namespace WinTweaker.Pages
 
             MessageBoxResult result =
                 AppDialogs.Show(
-                    "Запустить проверку и исправление системного диска?\n\n" +
-                    "Windows может запросить выполнение операции " +
-                    "при следующей перезагрузке.",
-                    "Проверка и исправление диска",
+                    L.T("Запустить проверку и исправление системного диска?\n\n") +
+                    L.T("Windows может запросить выполнение операции ") +
+                    L.T("при следующей перезагрузке."),
+                    L.T("Проверка и исправление диска"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 
@@ -109,8 +109,8 @@ namespace WinTweaker.Pages
 
 
             SetOutput(
-                "Запуск проверки и исправления диска...\n\n" +
-                "Может появиться запрос UAC.");
+                L.T("Запуск проверки и исправления диска...\n\n") +
+                L.T("Может появиться запрос UAC."));
 
             SetOperationState(true);
 
@@ -120,14 +120,14 @@ namespace WinTweaker.Pages
                     await WindowsToolsService.RepairDiskAsync();
 
                 SetOutput(
-                    "ПРОВЕРКА И ИСПРАВЛЕНИЕ ДИСКА\n" +
+                    L.T("ПРОВЕРКА И ИСПРАВЛЕНИЕ ДИСКА\n") +
                     "==============================\n\n" +
                     output);
             }
             catch (Exception ex)
             {
                 SetOutput(
-                    $"Ошибка:\n{ex.Message}");
+                    L.F($"Ошибка:\n{ex.Message}"));
             }
             finally
             {
@@ -205,10 +205,10 @@ namespace WinTweaker.Pages
 
 
             SetOutput(
-                $"ЗАПУСК: {operationName}\n" +
+                L.F($"ЗАПУСК: {operationName}\n") +
                 "==============================\n\n" +
-                "Может появиться запрос UAC.\n\n" +
-                "Ожидание результата...");
+                L.T("Может появиться запрос UAC.\n\n") +
+                L.T("Ожидание результата..."));
 
             SetOperationState(true);
 
@@ -226,7 +226,7 @@ namespace WinTweaker.Pages
             {
                 SetOutput(
                     $"{operationName}\n\n" +
-                    $"Ошибка:\n{ex.Message}");
+                    L.F($"Ошибка:\n{ex.Message}"));
             }
             finally
             {
@@ -249,12 +249,12 @@ namespace WinTweaker.Pages
 
             MessageBoxResult confirm =
                 AppDialogs.Show(
-                    "Будет последовательно выполнено:\n\n" +
+                    L.T("Будет последовательно выполнено:\n\n") +
                     "1. DISM /RestoreHealth\n" +
                     "2. SFC /scannow\n\n" +
-                    "Операция может занять значительное время.\n" +
-                    "Продолжить?",
-                    "Комплексная проверка Windows",
+                    L.T("Операция может занять значительное время.\n") +
+                    L.T("Продолжить?"),
+                    L.T("Комплексная проверка Windows"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
 
@@ -263,10 +263,10 @@ namespace WinTweaker.Pages
 
 
             SetOutput(
-                "КОМПЛЕКСНАЯ ПРОВЕРКА WINDOWS\n" +
+                L.T("КОМПЛЕКСНАЯ ПРОВЕРКА WINDOWS\n") +
                 "==============================\n\n" +
-                "Запускается DISM → SFC.\n" +
-                "Не закрывайте WinTweaker до завершения.");
+                L.T("Запускается DISM → SFC.\n") +
+                L.T("Не закрывайте WinTweaker до завершения."));
 
             SetOperationState(true);
 
@@ -280,7 +280,7 @@ namespace WinTweaker.Pages
             catch (Exception ex)
             {
                 SetOutput(
-                    $"Ошибка:\n{ex.Message}");
+                    L.F($"Ошибка:\n{ex.Message}"));
             }
             finally
             {
@@ -304,7 +304,7 @@ namespace WinTweaker.Pages
             catch (Exception ex)
             {
                 AppDialogs.Show(
-                    "Не удалось открыть службы Windows.\n\n" +
+                    L.T("Не удалось открыть службы Windows.\n\n") +
                     ex.Message,
                     "WinTweaker",
                     MessageBoxButton.OK,
@@ -321,18 +321,18 @@ namespace WinTweaker.Pages
         {
             string skippedText =
                 result.SkippedItems > 0
-                    ? $"\nПропущено: {result.SkippedItems}"
+                    ? L.F($"\nПропущено: {result.SkippedItems}")
                     : "";
 
             AppDialogs.Show(
                 $"{result.Name}\n\n" +
-                $"Удалено файлов: {result.DeletedFiles}\n" +
-                $"Удалено папок: {result.DeletedDirectories}\n" +
-                $"Освобождено: {FormatBytes(result.FreedBytes)}" +
+                L.F($"Удалено файлов: {result.DeletedFiles}\n") +
+                L.F($"Удалено папок: {result.DeletedDirectories}\n") +
+                L.F($"Освобождено: {FormatBytes(result.FreedBytes)}") +
                 skippedText,
                 result.Success
-                    ? "Очистка завершена"
-                    : "Ошибка очистки",
+                    ? L.T("Очистка завершена")
+                    : L.T("Ошибка очистки"),
                 MessageBoxButton.OK,
                 result.Success
                     ? MessageBoxImage.Information
@@ -343,15 +343,15 @@ namespace WinTweaker.Pages
             long bytes)
         {
             if (bytes < 1024)
-                return $"{bytes} Б";
+                return L.F($"{bytes} Б");
 
             if (bytes < 1024 * 1024)
-                return $"{bytes / 1024.0:F1} КБ";
+                return L.F($"{bytes / 1024.0:F1} КБ");
 
             if (bytes < 1024 * 1024 * 1024)
-                return $"{bytes / 1024.0 / 1024.0:F1} МБ";
+                return L.F($"{bytes / 1024.0 / 1024.0:F1} МБ");
 
-            return $"{bytes / 1024.0 / 1024.0 / 1024.0:F2} ГБ";
+            return L.F($"{bytes / 1024.0 / 1024.0 / 1024.0:F2} ГБ");
         }
 
         private void CleanUserTempButton_Click(
@@ -420,8 +420,8 @@ namespace WinTweaker.Pages
         {
             var confirmation =
                 AppDialogs.Show(
-                    "Очистить корзину Windows?\n\n" +
-                    "Файлы из корзины будут удалены окончательно.",
+                    L.T("Очистить корзину Windows?\n\n") +
+                    L.T("Файлы из корзины будут удалены окончательно."),
                     "WinTweaker",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
@@ -445,9 +445,9 @@ namespace WinTweaker.Pages
             int estimatedFiles = 0;
             int unestimatedItems = 0;
 
-            builder.AppendLine("ПРЕДПРОСМОТР БЕЗОПАСНОЙ ОЧИСТКИ");
+            builder.AppendLine(L.T("ПРЕДПРОСМОТР БЕЗОПАСНОЙ ОЧИСТКИ"));
             builder.AppendLine("==============================");
-            builder.AppendLine("Файлы не удалялись и не изменялись.");
+            builder.AppendLine(L.T("Файлы не удалялись и не изменялись."));
             builder.AppendLine();
 
             foreach (CleanupPreviewResult preview in previews)
@@ -456,28 +456,28 @@ namespace WinTweaker.Pages
 
                 if (preview.EstimateAvailable)
                 {
-                    builder.AppendLine($"  Файлов: {preview.EstimatedFiles}");
-                    builder.AppendLine($"  Примерный объём: {FormatBytes(preview.EstimatedBytes)}");
+                    builder.AppendLine(L.F($"  Файлов: {preview.EstimatedFiles}"));
+                    builder.AppendLine(L.F($"  Примерный объём: {FormatBytes(preview.EstimatedBytes)}"));
                     estimatedFiles += preview.EstimatedFiles;
                     estimatedBytes += preview.EstimatedBytes;
                 }
                 else
                 {
-                    builder.AppendLine($"  Оценка недоступна: {preview.Message}");
+                    builder.AppendLine(L.F($"  Оценка недоступна: {preview.Message}"));
                 }
 
                 if (preview.UnestimatedItems > 0)
                 {
-                    builder.AppendLine($"  Не удалось оценить: {preview.UnestimatedItems}");
+                    builder.AppendLine(L.F($"  Не удалось оценить: {preview.UnestimatedItems}"));
                     unestimatedItems += preview.UnestimatedItems;
                 }
 
                 builder.AppendLine();
             }
 
-            builder.AppendLine($"Итого оценено: {estimatedFiles} файлов, {FormatBytes(estimatedBytes)}");
+            builder.AppendLine(L.F($"Итого оценено: {estimatedFiles} файлов, {FormatBytes(estimatedBytes)}"));
             if (unestimatedItems > 0)
-                builder.AppendLine($"Не удалось оценить элементов: {unestimatedItems}");
+                builder.AppendLine(L.F($"Не удалось оценить элементов: {unestimatedItems}"));
 
             CleanupPreviewTextBox.Text = builder.ToString();
             CleanupPreviewTextBox.ScrollToEnd();
@@ -489,12 +489,12 @@ namespace WinTweaker.Pages
         {
             var confirmation =
                 AppDialogs.Show(
-                    "Запустить безопасную очистку?\n\n" +
-                    "Будут очищены временные файлы и системные кэши. " +
-                    "Пользовательские документы, изображения, видео, " +
-                    "музыка, рабочий стол и загрузки не затрагиваются.\n\n" +
-                    "Корзина также будет очищена.",
-                    "Безопасная очистка",
+                    L.T("Запустить безопасную очистку?\n\n") +
+                    L.T("Будут очищены временные файлы и системные кэши. ") +
+                    L.T("Пользовательские документы, изображения, видео, ") +
+                    L.T("музыка, рабочий стол и загрузки не затрагиваются.\n\n") +
+                    L.T("Корзина также будет очищена."),
+                    L.T("Безопасная очистка"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question);
 
@@ -536,30 +536,30 @@ namespace WinTweaker.Pages
                 new StringBuilder();
 
             builder.AppendLine(
-                "Безопасная очистка завершена.");
+                L.T("Безопасная очистка завершена."));
 
             builder.AppendLine();
 
             builder.AppendLine(
-                $"Удалено файлов: {totalFiles}");
+                L.F($"Удалено файлов: {totalFiles}"));
 
             builder.AppendLine(
-                $"Удалено папок: {totalDirectories}");
+                L.F($"Удалено папок: {totalDirectories}"));
 
             builder.AppendLine(
-                $"Освобождено: {FormatBytes(totalFreedBytes)}");
+                L.F($"Освобождено: {FormatBytes(totalFreedBytes)}"));
 
             if (totalSkipped > 0)
             {
                 builder.AppendLine(
-                    $"Пропущено: {totalSkipped}");
+                    L.F($"Пропущено: {totalSkipped}"));
             }
 
             if (failed.Count > 0)
             {
                 builder.AppendLine();
                 builder.AppendLine(
-                    "Не удалось полностью очистить:");
+                    L.T("Не удалось полностью очистить:"));
 
                 foreach (string name in failed)
                 {
@@ -581,35 +581,15 @@ namespace WinTweaker.Pages
         // SYSTEM
         // =========================================================
 
-        private void RestartExplorerButton_Click(
-            object sender,
-            RoutedEventArgs e)
+        private async void RestartExplorerButton_Click(object sender, RoutedEventArgs e) =>
+            await ExplorerRestart.ConfirmAsync();
+
+        private async void BatteryReport(object sender, RoutedEventArgs e) => await HardwareReport.CreateAsync();
+
+        private void OpenToolkit(object sender, RoutedEventArgs e)
         {
-            bool confirmation =
-                AppDialogs.Show(
-                    "Перезапустить Windows Explorer?\n\n" +
-                    "Рабочий стол и окна Проводника на несколько секунд исчезнут, " +
-                    "после чего оболочка Windows запустится снова.",
-                    "Перезапуск Explorer",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question)
-                == MessageBoxResult.Yes;
-
-            if (!confirmation)
-                return;
-
-            bool success =
-                SystemTweaksService.RestartExplorer();
-
-            AppDialogs.Show(
-                success
-                    ? "Windows Explorer успешно перезапущен."
-                    : "Не удалось перезапустить Windows Explorer.",
-                "WinTweaker",
-                MessageBoxButton.OK,
-                success
-                    ? MessageBoxImage.Information
-                    : MessageBoxImage.Error);
+            if (Window.GetWindow(this) is MainWindow window && sender is Button { Tag: string route })
+                window.Navigate(route);
         }
 
         private void OpenWindowsApps_Click(object sender, RoutedEventArgs e)
@@ -646,7 +626,7 @@ namespace WinTweaker.Pages
             if (!success)
             {
                 AppDialogs.Show(
-                    "Не удалось запустить системный компонент.",
+                    L.T("Не удалось запустить системный компонент."),
                     "WinTweaker",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
