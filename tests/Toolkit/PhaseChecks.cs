@@ -35,6 +35,22 @@ internal static class PhaseChecks
         Check(current is { Language:"en", CloseToTray:true, NetworkPrivacy:true } && current.HiddenSections.SequenceEqual(["Tools"]) &&
             Sections.Visible("Settings") && !FeatureLink.Find("process manager").Any(x=>x.Route=="Processes"),"settings restart and hidden sections");
         current.HiddenSections=[];
+        current.BackupBeforeChanges = true;
+        Check(SettingsService.Save(), "save with backups enabled");
+        current.Overlay.Opacity = 37;
+        var previous = Path.Combine(dir, "settings.previous.json");
+        Check(SettingsService.Save() && SettingsService.Save() &&
+            SettingsService.ReadBackup(previous).Overlay.Opacity == old.Overlay.Opacity &&
+            SettingsService.ReadBackup(file).Overlay.Opacity == 37, "autosave preserves previous settings across no-op save");
+        var saved = File.ReadAllText(file);
+        foreach (var bad in new[] { "{", saved + new string(' ',65536) })
+        {
+            File.WriteAllText(file, bad);
+            SettingsService.Load();
+            Check(SettingsService.Current.Language == "ru" && File.ReadAllText(file) == bad, "invalid profile ignored without rewriting");
+        }
+        File.WriteAllText(file,saved);
+        SettingsService.Load();
         var links=FeatureLink.All;
         Check(links.All(l=>FeatureLink.Find(l.Name).Contains(l) && FeatureLink.Find(L.English(l.Name)).Contains(l)) &&
             UserRestriction.All.All(r=>links.Any(l=>l.Filter==r.Id)) &&
@@ -80,7 +96,7 @@ internal static class PhaseChecks
         ErrorLog.Write("IO","PhaseChecks",new IOException("password=SECRET"));
         string log=ErrorLog.Read();
         Check(File.Exists(Path.Combine(dir,"errors.log.1")) && log.Length<=2*ErrorLog.Limit && log.Contains("IOException") &&
-            log.Contains("1.2.0") && !log.Contains("SECRET"),"log size, rotation and redaction");
+            log.Contains(assembly.GetName().Version!.ToString(3)) && !log.Contains("SECRET"),"log size, rotation and redaction");
         ErrorLog.Clear();
         Check(ErrorLog.Read()=="","log clear");
         Check(Release.Parse("v1.10.0",false)!.CompareTo(Release.Parse("1.9.9",false))>0 &&
@@ -92,8 +108,28 @@ internal static class PhaseChecks
             using var client = new HttpClient(new Fake(json,code,error));
             return await Releases.CheckAsync(client);
         }
+        const string legacyTag = """{"draft":false,"tag_name":"WinTweaker","prerelease":true}""";
+        const string published = """
+          {"draft":false,"tag_name":"v1.2.0","prerelease":true},
+          {"draft":false,"tag_name":"v1.1.1","prerelease":false},
+          {"draft":false,"tag_name":"v1.1.0","prerelease":false}
+          """;
+        foreach (var json in new[] { $"[{legacyTag},{published}]", $"[{published},{legacyTag}]" })
+        {
+            var found = await Fetch(json);
+            Check(assembly.GetName().Version!.ToString(3) == "1.1.1"
+                ? found is [{ Tag: "v1.2.0", Preview: true }]
+                : found.Length == 0, "legacy GitHub tag before or after versioned releases");
+        }
+        foreach (var tag in new[] { "null", "\" \"" })
+        {
+            try { await Fetch($$"""[{"draft":false,"tag_name":{{tag}},"prerelease":false}]"""); throw new Exception("Invalid tag accepted"); }
+            catch (InvalidDataException) { }
+        }
+        Check(true, "null and empty tags remain invalid");
         var newer = await Fetch("""
-          [{"draft":false,"tag_name":"v1.2.0","prerelease":false},
+          [{"draft":false,"tag_name":"WinTweaker","prerelease":true},
+           {"draft":false,"tag_name":"v1.2.0","prerelease":false},
            {"draft":true,"tag_name":"v9.0.0","prerelease":false},
            {"draft":false,"tag_name":"v1.3.1","prerelease":false,"html_url":"https://example.org"},
            {"draft":false,"tag_name":"v1.4.0-rc.1","prerelease":true}]

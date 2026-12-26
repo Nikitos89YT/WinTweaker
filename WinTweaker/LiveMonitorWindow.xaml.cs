@@ -167,13 +167,20 @@ public partial class LiveMonitorWindow : Window
             return;
         }
 
-        var games = Process.GetProcesses().Select(process =>
+        Process[] processes;
+        try { processes = Process.GetProcesses(); }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            FpsStatus.Text = L.F($"Не удалось запустить захват FPS: {ex.Message}");
+            FpsStatus.Visibility = Visibility.Visible;
+            return;
+        }
+        var games = processes.Select(process =>
         {
             using (process)
             {
-                try { return process.MainWindowHandle != IntPtr.Zero && process.Id != Environment.ProcessId
-                    ? new GameChoice(process.Id, process.MainWindowTitle, process.StartTime) : null; }
-                catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException) { return null; }
+                return InventoryService.Safe(() => process.MainWindowHandle != IntPtr.Zero && process.Id != Environment.ProcessId
+                    ? new GameChoice(process.Id, process.MainWindowTitle, process.StartTime) : null, null);
             }
         }).OfType<GameChoice>().OrderBy(x => x.Title).ToArray();
         var list = new ListBox { ItemsSource = games, DisplayMemberPath = nameof(GameChoice.Label), MinHeight = 110, MaxHeight = 280 };
@@ -200,7 +207,7 @@ public partial class LiveMonitorWindow : Window
             _gameTitle = game.Title;
             FpsStatus.Text = L.F($"{_gameTitle} — ожидание кадров.");
         }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or ArgumentException or System.IO.IOException)
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or ArgumentException or System.IO.IOException or UnauthorizedAccessException or NotSupportedException)
         {
             StopCapture();
             FpsStatus.Text = L.F($"Не удалось запустить захват FPS: {ex.Message}");

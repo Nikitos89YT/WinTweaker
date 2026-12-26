@@ -100,6 +100,19 @@ namespace WinTweaker.Services
         // USER TEMP
         // =========================================================
 
+        // Preview and cleanup must not follow junctions out of a temporary directory.
+        private static EnumerationOptions Options(string path, bool recursive)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException();
+            return new EnumerationOptions
+            {
+                RecurseSubdirectories = recursive,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                IgnoreInaccessible = false
+            };
+        }
+
         public static CleanupResult CleanUserTemp()
         {
             string path = Path.GetTempPath();
@@ -179,10 +192,7 @@ namespace WinTweaker.Services
 
             try
             {
-                files = Directory.EnumerateFiles(
-                    explorerPath,
-                    "thumbcache_*.db",
-                    System.IO.SearchOption.TopDirectoryOnly);
+                files = Directory.GetFiles(explorerPath, "thumbcache_*.db", Options(explorerPath, false));
             }
             catch
             {
@@ -228,10 +238,7 @@ namespace WinTweaker.Services
 
             try
             {
-                files = Directory.EnumerateFiles(
-                    explorerPath,
-                    "iconcache*.db",
-                    System.IO.SearchOption.TopDirectoryOnly);
+                files = Directory.GetFiles(explorerPath, "iconcache*.db", Options(explorerPath, false));
             }
             catch
             {
@@ -506,7 +513,7 @@ namespace WinTweaker.Services
                 foreach (string file in Directory.EnumerateFiles(
                              path,
                              "*",
-                             SearchOption.AllDirectories))
+                             Options(path, true)))
                 {
                     AddFileToPreview(file, result);
                 }
@@ -536,7 +543,7 @@ namespace WinTweaker.Services
                 foreach (string file in Directory.EnumerateFiles(
                              path,
                              pattern,
-                             SearchOption.TopDirectoryOnly))
+                             Options(path, false)))
                 {
                     AddFileToPreview(file, result);
                 }
@@ -622,7 +629,7 @@ namespace WinTweaker.Services
                 foreach (string file in Directory.EnumerateFiles(
                              path,
                              "*",
-                             System.IO.SearchOption.AllDirectories))
+                             Options(path, true)))
                 {
                     TryDeleteFile(
                         file,
@@ -633,7 +640,7 @@ namespace WinTweaker.Services
                     Directory.EnumerateDirectories(
                         path,
                         "*",
-                        System.IO.SearchOption.AllDirectories)
+                        Options(path, true))
                     .OrderByDescending(
                         x => x.Length)
                     .ToList();
@@ -660,6 +667,7 @@ namespace WinTweaker.Services
             }
             catch
             {
+                result.Success = false;
                 result.SkippedItems++;
             }
 

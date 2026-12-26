@@ -21,6 +21,12 @@ static class PolicyChecks
             scope == PolicyScope.HKCU && targets[rule.Id].Read() is int n
                 ? new(RegistryValueKind.DWord, n) : new());
         UnlockValue[] Plan() => PolicyUnlock.Plan(Scan(), Resolve);
+        try
+        {
+            PolicyUnlock.Plan(Scan(), Resolve, new CancellationToken(true));
+            throw new Exception("Cancelled plan completed");
+        }
+        catch (OperationCanceledException) { Check(true, "cancel before checking targets"); }
         var all = Plan();
         Check(all.Length == 18 && all.All(x => x.Id is not ("F401" or "F402" or "POL-07" or "POL-02")),
             "allowlist and diagnostic-only rules");
@@ -48,6 +54,13 @@ static class PolicyChecks
         Check(!journal.FinishUnlock(id, one, true).Success && task.Value is 1 &&
             !journal.List().Entries.Single().CanUndo, "managed after consent blocked");
         task.Deny = false;
+        id = Guid.NewGuid();
+        one = [new(task.Id,1)];
+        Check(journal.PrepareUnlock(id, one).Success, "snapshot before read failure");
+        task.ReadsLeft = 1;
+        Check(!journal.FinishUnlock(id, one, true).Success && task.Value is 1 &&
+            !journal.List().Entries.Single(x => x.Id == id).CanUndo, "no undo when final read fails before write");
+        task.ReadsLeft = int.MaxValue;
         id = Guid.NewGuid();
         one = [new(task.Id,1)];
         Check(journal.PrepareUnlock(id, one).Success && journal.FinishUnlock(id, one, true).Success &&

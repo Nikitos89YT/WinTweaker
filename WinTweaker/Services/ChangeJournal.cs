@@ -70,6 +70,8 @@ internal sealed record HistoryList(List<ChangeEntry> Entries, int Damaged);
 
 internal sealed partial class ChangeJournal(string directory, Func<string, IChangeTarget?> resolve)
 {
+    // A reader must close its file before Windows can replace or remove the snapshot.
+    private static readonly Lock SnapshotGate = new();
     private string FileName(Guid id) => Path.Combine(directory, $"{id:N}.wtc");
 
     // Each record is independently protected for this Windows profile. No history import.
@@ -85,17 +87,21 @@ internal sealed partial class ChangeJournal(string directory, Func<string, IChan
                 stream.Write(bytes);
                 stream.Flush(true);
             }
-            File.Move(temp, FileName(entry.Id), true);
+            lock (SnapshotGate) File.Move(temp, FileName(entry.Id), true);
         }
         finally { File.Delete(temp); }
     }
 
     private ChangeEntry Load(Guid id)
     {
-        using var file = File.OpenRead(FileName(id));
-        if (file.Length > 1024 * 1024) throw new InvalidDataException();
-        var bytes = new byte[file.Length];
-        file.ReadExactly(bytes);
+        byte[] bytes;
+        lock (SnapshotGate)
+        {
+            using var file = File.OpenRead(FileName(id));
+            if (file.Length > 1024 * 1024) throw new InvalidDataException();
+            bytes = new byte[file.Length];
+            file.ReadExactly(bytes);
+        }
         var row = JsonSerializer.Deserialize<ChangeEntry>(
             ProtectedData.Unprotect(bytes, id.ToByteArray(), DataProtectionScope.CurrentUser));
         if (row is not { Version: 1, Before: not null, After: not null, Feature: not null, Undo: not null }
@@ -177,7 +183,7 @@ internal sealed partial class ChangeJournal(string directory, Func<string, IChan
             && resolve("UNLOCK-002")?.Read() is 1)
             return new(false, "Сначала восстановите свою тестовую блокировку Диспетчера задач.");
         foreach (var path in Directory.EnumerateFiles(directory, "*.wtc"))
-            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _)) File.Delete(path);
+            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _)) lock (SnapshotGate) File.Delete(path);
         return new(true, "История очищена.");
     });
 

@@ -48,6 +48,12 @@ static class InventoryChecks
             throw new Exception("canceled query should not start");
         }
         catch (OperationCanceledException) { }
+        try
+        {
+            NetworkService.GetAdaptersAsync(new CancellationToken(true)).GetAwaiter().GetResult();
+            throw new Exception("cancelled adapter query should not start");
+        }
+        catch (OperationCanceledException) { Console.WriteLine("PASS adapter query cancelled before launch"); }
         var process = new InventoryProcess("Example", 42, 0, 500, @"C:\Demo\Test.exe", null, 2, "Tester", 50, true);
         Check(process.MatchesMemory(1) && process.MatchesMemory(2) && !process.MatchesMemory(3) &&
             !process.MatchesMemory(4) && !(process with { Memory = null }).MatchesMemory(4), "memory thresholds");

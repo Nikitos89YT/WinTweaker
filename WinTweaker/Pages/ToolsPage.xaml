@@ -215,7 +215,7 @@
                 Padding="22"
                 Margin="0,0,0,18">
 
-                <StackPanel>
+                <StackPanel x:Name="CleanupPanel">
 
                     <TextBlock
                         Text="{loc:Tr 'Очистка'}"

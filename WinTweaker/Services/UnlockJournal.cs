@@ -41,7 +41,7 @@ internal sealed partial class ChangeJournal
             !row.Unlocks!.SequenceEqual(plan) || plan.Any(x => x.Status != "Ожидается")) return Conflict;
         if (!confirmed)
         {
-            File.Delete(FileName(id));
+            lock (SnapshotGate) File.Delete(FileName(id));
             return new(false, "");
         }
 
@@ -67,15 +67,22 @@ internal sealed partial class ChangeJournal
                 // A crash after deletion must leave a recoverable record for this item only.
                 items[i] = item with { Status = status };
                 Save(row);
+                bool attempted = false;
                 try
                 {
                     if (!Equals(target.Read(), item.Value)) status = "Отменено";
                     else
                     {
+                        attempted = true;
                         target.Write(null);
                         target.Validate(null, false);
                         status = target.Read() == null ? "Записано" : "Ошибка записи";
                     }
+                }
+                catch (Exception ex) when (!attempted)
+                {
+                    ErrorLog.Write("Unlocker", "Read", ex);
+                    status = "Ошибка чтения";
                 }
                 catch (Exception ex)
                 {

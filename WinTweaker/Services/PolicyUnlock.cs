@@ -35,13 +35,14 @@ internal static class PolicyUnlock
     internal static bool Valid(string id, int value) =>
         Targets.ContainsKey(id) && (value == 1 || id == "POL-08" && value is > 0 and <= 0x03ffffff);
 
-    internal static UnlockValue[] Plan(List<PolicyFinding> findings, Func<string,IChangeTarget?> resolve)
+    internal static UnlockValue[] Plan(List<PolicyFinding> findings, Func<string,IChangeTarget?> resolve, CancellationToken token = default)
     {
         var result = new List<UnlockValue>();
         var blocked = findings.Where(x => x.Scope == PolicyScope.HKLM && x.State != PolicyState.Missing)
             .Select(x => x.Rule.Id).ToHashSet();
         foreach (var row in findings)
         {
+            token.ThrowIfCancellationRequested();
             if (blocked.Contains(row.Rule.Id) || row.Scope != PolicyScope.HKCU || row.Conflict || row.State != PolicyState.Restricted ||
                 row.Flag is not int flag || !Valid(row.Rule.Id, flag)) continue;
             try

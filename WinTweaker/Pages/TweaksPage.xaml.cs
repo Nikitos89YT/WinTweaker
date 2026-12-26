@@ -27,7 +27,7 @@ namespace WinTweaker.Pages
             Loaded += TweaksPage_Loaded;
             Search.TextChanged += (_, _) => ApplyFilters();
             Category.SelectionChanged += (_, _) => ApplyFilters();
-            Unloaded += (_, _) => { LiveMetrics.Unsubscribe(UpdateTraffic); CancelShellRead(); };
+            Unloaded += (_, _) => { LiveMetrics.Unsubscribe(UpdateTraffic); CancelShellRead(); adapterRead?.Cancel(); };
         }
 
         private void ApplyFilters()
@@ -84,7 +84,8 @@ namespace WinTweaker.Pages
             LoadDisplayModes();
             if (TweaksView.IsVisible) _ = RefreshShellAsync();
 
-            if (RefreshNetworkButton.IsEnabled) await LoadNetworkAdapters();
+            if (adapterRead is null or { IsCancellationRequested: true }) await LoadNetworkAdapters();
+            if (!IsLoaded) return;
             LoadDnsPresets();
             UpdateDnsInfo();
         }
@@ -295,17 +296,39 @@ namespace WinTweaker.Pages
         // NETWORK ADAPTER
         // =========================================================
 
+        private CancellationTokenSource? adapterRead;
+
         private async Task LoadNetworkAdapters(
             string? selectedAdapterName = null)
         {
+            adapterRead?.Cancel();
+            using var request = adapterRead = new CancellationTokenSource();
+            var token = request.Token;
             NetworkAdapterComboBox.Items.Clear();
 
             NetworkAdapterStatusText.Text = L.T("Поиск адаптеров…");
             RefreshNetworkButton.IsEnabled = false;
             List<NetworkAdapterInfo> adapters;
-            try { adapters = await Task.Run(NetworkService.GetAdapters); }
-            catch (Exception ex) { ErrorLog.Write("Network",nameof(LoadNetworkAdapters),ex); NetworkAdapterStatusText.Text = SettingsService.Current.NetworkPrivacy ? L.T("Ошибка чтения") : ex.Message; return; }
-            finally { RefreshNetworkButton.IsEnabled = true; }
+            try
+            {
+                adapters = await Task.Run(() => NetworkService.GetAdaptersAsync(token), token);
+                token.ThrowIfCancellationRequested();
+            }
+            catch (Exception ex)
+            {
+                if (token.IsCancellationRequested) return;
+                ErrorLog.Write("Network", nameof(LoadNetworkAdapters), ex);
+                NetworkAdapterStatusText.Text = SettingsService.Current.NetworkPrivacy ? L.T("Ошибка чтения") : ex.Message;
+                return;
+            }
+            finally
+            {
+                if (adapterRead == request)
+                {
+                    adapterRead = null;
+                    RefreshNetworkButton.IsEnabled = true;
+                }
+            }
 
             foreach (var adapter in adapters)
             {

@@ -28,7 +28,10 @@ internal static class InventoryQuery
         {
             var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
             var error = process.StandardError.ReadToEndAsync(timeout.Token);
-            await Task.WhenAll(output, error, process.WaitForExitAsync(timeout.Token)).ConfigureAwait(false);
+            // Pipe reads can still be waiting for EOF when the child stops responding.
+            await Task.WhenAll(output, error, process.WaitForExitAsync(timeout.Token))
+                .WaitAsync(timeout.Token).ConfigureAwait(false);
+            timeout.Token.ThrowIfCancellationRequested();
             if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output.Result))
                 throw new InvalidOperationException(string.Format(L.T("Нет данных. Проверьте доступ к системной службе и модулю PowerShell (код {0})."), process.ExitCode));
             return output.Result;

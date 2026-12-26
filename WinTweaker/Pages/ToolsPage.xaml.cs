@@ -435,11 +435,22 @@ namespace WinTweaker.Pages
             ShowCleanupResult(result);
         }
 
-        private void PreviewCleanupButton_Click(
+        private async void PreviewCleanupButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            var previews = CleanupService.PreviewSafeCleanup();
+            if (!CleanupPanel.IsEnabled) return;
+            CleanupPanel.IsEnabled = false;
+            CleanupPreviewTextBox.Text = L.T("Чтение данных Windows…");
+            List<CleanupPreviewResult> previews;
+            try { previews = await Task.Run(CleanupService.PreviewSafeCleanup); }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Cleanup", nameof(PreviewCleanupButton_Click), ex);
+                CleanupPreviewTextBox.Text = L.T("Ошибка чтения");
+                return;
+            }
+            finally { CleanupPanel.IsEnabled = true; }
             var builder = new StringBuilder();
             long estimatedBytes = 0;
             int estimatedFiles = 0;

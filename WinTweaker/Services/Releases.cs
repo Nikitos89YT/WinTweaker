@@ -64,9 +64,11 @@ internal static class Releases
             foreach (var item in root.EnumerateArray())
             {
                 if (item.GetProperty("draft").GetBoolean()) continue;
-                if (Release.Parse(item.GetProperty("tag_name").GetString() ?? "", item.GetProperty("prerelease").GetBoolean()) is not Release release)
-                    throw new InvalidDataException();
-                list.Add(release);
+                var tag = item.GetProperty("tag_name").GetString();
+                if (string.IsNullOrWhiteSpace(tag)) throw new InvalidDataException();
+                // Older GitHub releases may have a non-version tag such as "WinTweaker".
+                if (Release.Parse(tag, item.GetProperty("prerelease").GetBoolean()) is Release release)
+                    list.Add(release);
             }
             if (root.GetArrayLength() < 100)
             {

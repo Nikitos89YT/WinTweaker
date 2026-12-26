@@ -44,6 +44,8 @@ try
             restarted.Restore(last.Id).Success && Snapshot.Capture(fake, fake.Value) == Snapshot.Capture(fake,value)
             && !restarted.Restore(last.Id).Success, $"restart + restore {last.Before.Kind}");
     }
+    using (File.Open(Path.Combine(path,"journal.lock"), FileMode.Open, FileAccess.Write, FileShare.None))
+        Check(!journal.Apply(fake,fake.Value,42).Success && fake.Value is byte[], "busy journal blocks provider");
     var expand = new UserSetting("test","test","test","test","test",RegistryValueKind.ExpandString,"",(_,_)=>{});
     var raw = Snapshot.Capture(expand,"%TEMP%");
     Check(raw.Kind == RegistryValueKind.ExpandString && raw.Decode() is "%TEMP%", "expandable string");
@@ -130,7 +132,8 @@ sealed class TestTarget : IChangeTarget
     public string Category => "test";
     public string Scope => "memory";
     public string FollowUp => "";
-    public object? Read() => BlockRead ? throw new UnauthorizedAccessException() : Value;
+    public int ReadsLeft = int.MaxValue;
+    public object? Read() => BlockRead || ReadsLeft-- <= 0 ? throw new UnauthorizedAccessException() : Value;
     public void Validate(object? value, bool restoring) { if (Deny) throw new UnauthorizedAccessException(); }
     public void Write(object? value)
     {

@@ -54,20 +54,15 @@ namespace WinTweaker.Services
         // ADAPTERS
         // =========================================================
 
-        public static List<NetworkAdapterInfo> GetAdapters()
+        public static List<NetworkAdapterInfo> GetAdapters() =>
+            GetAdaptersAsync(default).GetAwaiter().GetResult();
+
+        internal static async Task<List<NetworkAdapterInfo>> GetAdaptersAsync(CancellationToken token)
         {
+            const string script = "ConvertTo-Json -Compress -InputObject @(Get-NetAdapter | " +
+                "Select-Object Name, InterfaceDescription, @{Name='State';Expression={[string]$_.Status}})";
+            var output = await InventoryQuery.ReadAsync(script, token).ConfigureAwait(false);
             var result = new List<NetworkAdapterInfo>();
-
-            string output = RunCommand(
-                "powershell.exe",
-                "-NoProfile -ExecutionPolicy Bypass -Command " +
-                "\"[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); " +
-                "ConvertTo-Json -Compress -InputObject @(Get-NetAdapter | " +
-                "Select-Object Name, InterfaceDescription, @{Name='State';Expression={[string]$_.Status}})\"");
-
-            if (string.IsNullOrWhiteSpace(output))
-                throw new InvalidOperationException(L.T("Ошибка чтения"));
-
             using var adapters = JsonDocument.Parse(output);
             foreach (var item in adapters.RootElement.EnumerateArray())
             {
@@ -309,41 +304,6 @@ namespace WinTweaker.Services
             catch
             {
                 return -1;
-            }
-        }
-
-        private static string RunCommand(
-            string fileName,
-            string arguments)
-        {
-            try
-            {
-                using var process = new Process();
-
-                process.StartInfo = new ProcessStartInfo
-                {
-                    FileName = System.IO.Path.Combine(Environment.SystemDirectory,
-                        fileName == "powershell.exe" ? @"WindowsPowerShell\v1.0\powershell.exe" : fileName),
-                    Arguments = arguments,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = false,
-                    StandardOutputEncoding = Encoding.UTF8
-                };
-
-                process.Start();
-
-                string output =
-                    process.StandardOutput.ReadToEnd();
-
-                process.WaitForExit();
-
-                return process.ExitCode == 0 ? output : string.Empty;
-            }
-            catch
-            {
-                return string.Empty;
             }
         }
 

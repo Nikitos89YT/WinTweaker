@@ -131,6 +131,7 @@ public partial class UnlockerPage : Page
         _scan?.Cancel();
         using var scan = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         _scan = scan;
+        var token = scan.Token;
         _plan = [];
         _findings = null;
         Busy(true);
@@ -141,19 +142,19 @@ public partial class UnlockerPage : Page
         Filter();
         try
         {
-            var findings = await Task.Run(() => PolicyDiagnostics.Scan(scan.Token), scan.Token);
+            var findings = await Task.Run(() => PolicyDiagnostics.Scan(token), token).WaitAsync(token);
             Guid? testId = null;
             string? unavailable = null;
             try
             {
-                await Task.Run(PolicySettings.RequireLocal, scan.Token);
-                testId = await ChangeHistory.FindAsync(PolicySettings.Test.Id);
-                var plan = await ChangeHistory.PlanAsync(findings);
-                scan.Token.ThrowIfCancellationRequested();
+                await Task.Run(PolicySettings.RequireLocal, token).WaitAsync(token);
+                testId = await ChangeHistory.FindAsync(PolicySettings.Test.Id).WaitAsync(token);
+                var plan = await ChangeHistory.PlanAsync(findings, token).WaitAsync(token);
+                token.ThrowIfCancellationRequested();
                 _plan = plan;
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { unavailable = ex.Message; }
-            scan.Token.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
             _findings = findings;
             ShowResults(findings, testId, unavailable);
         }

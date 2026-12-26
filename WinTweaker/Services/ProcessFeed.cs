@@ -48,8 +48,9 @@ internal static class ProcessFeed
         {
             var previous = latest;
             result = await Task.Run(() => InventoryService.ProcessesAsync(token, previous), token);
+            token.ThrowIfCancellationRequested();
         }
-        catch (OperationCanceledException) { error = L.T("Опрос процессов прерван."); }
+        catch (OperationCanceledException) { result = null; error = L.T("Опрос процессов прерван."); }
         catch (Exception ex) { ErrorLog.Write("Processes", "Refresh", ex); error = ex.Message; }
         finally { active = null; }
         if (restarting)

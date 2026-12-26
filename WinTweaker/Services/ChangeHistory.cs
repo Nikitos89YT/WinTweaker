@@ -12,8 +12,8 @@ internal static class ChangeHistory
     private static readonly ChangeJournal Journal = new(
         Path.Combine(SettingsService.SettingsDirectory,"History"), Resolve);
 
-    internal static Task<UnlockValue[]> PlanAsync(List<PolicyFinding> findings) =>
-        Task.Run(() => PolicyUnlock.Plan(findings, Resolve));
+    internal static Task<UnlockValue[]> PlanAsync(List<PolicyFinding> findings, CancellationToken token) =>
+        Task.Run(() => PolicyUnlock.Plan(findings, Resolve, token), token);
 
     internal static Task<ChangeResult> PrepareAsync(Guid id, UnlockValue[] plan) =>
         Task.Run(() => Journal.PrepareUnlock(id, plan));

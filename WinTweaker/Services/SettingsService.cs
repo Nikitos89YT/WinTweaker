@@ -104,12 +104,7 @@ namespace WinTweaker.Services
                     return;
                 }
 
-                string json =
-                    File.ReadAllText(
-                        SettingsFile);
-
-                using var doc = JsonDocument.Parse(json);
-                Current = Parse(doc.RootElement, false);
+                Current = ReadSettings(SettingsFile, false);
             }
             catch (Exception ex)
             {
@@ -127,10 +122,7 @@ namespace WinTweaker.Services
         {
             try
             {
-                Directory.CreateDirectory(
-                    SettingsDirectory);
-
-                WriteBackupFile(SettingsFile, Current);
+                ApplyBackup(Current);
 
                 return true;
             }
@@ -144,18 +136,21 @@ namespace WinTweaker.Services
         public static void ExportBackup(string path) =>
             WriteBackupFile(path, Current);
 
-        public static AppSettings ReadBackup(string path)
+        public static AppSettings ReadBackup(string path) => ReadSettings(path, true);
+
+        private static AppSettings ReadSettings(string path, bool backup)
         {
             using var stream = File.OpenRead(path);
             if (stream.Length > 65536)
                 throw new InvalidDataException(L.T("Файл настроек слишком большой."));
 
-            using var document = JsonDocument.Parse(stream);
+            using var reader = new StreamReader(stream);
+            using var document = backup ? JsonDocument.Parse(stream) : JsonDocument.Parse(reader.ReadToEnd());
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
                 throw new InvalidDataException(L.T("Ожидалась копия настроек WinTweaker."));
 
-            return Parse(root, true);
+            return Parse(root, backup);
         }
 
         private static AppSettings Parse(JsonElement root, bool backup)
@@ -196,9 +191,13 @@ namespace WinTweaker.Services
         public static void ApplyBackup(AppSettings settings)
         {
             Directory.CreateDirectory(SettingsDirectory);
-            if (Current.BackupBeforeChanges && File.Exists(SettingsFile) &&
-                JsonSerializer.Serialize(Current) != JsonSerializer.Serialize(settings))
-                WriteBackupFile(Path.Combine(SettingsDirectory, "settings.previous.json"), Current);
+            if (Current.BackupBeforeChanges && File.Exists(SettingsFile))
+            {
+                // Autosave edits Current in place. Only the file still contains the previous values.
+                var previous = ReferenceEquals(Current, settings) ? ReadSettings(SettingsFile, false) : Current;
+                if (JsonSerializer.Serialize(previous) != JsonSerializer.Serialize(settings))
+                    WriteBackupFile(Path.Combine(SettingsDirectory, "settings.previous.json"), previous);
+            }
             WriteBackupFile(SettingsFile, settings);
             Current = settings;
         }
